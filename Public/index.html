@@ -370,4 +370,424 @@
 
         .cmd-btn:hover {
             background: rgba(192, 132, 252, 0.12);
-            border-color: rgba(192, 132, 252, 0
+            border-color: rgba(192, 132, 252, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(192, 132, 252, 0.1);
+        }
+
+        .cmd-btn .icon {
+            font-size: 1.4em;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .cmd-btn .label {
+            font-size: 0.7em;
+            opacity: 0.7;
+        }
+
+        /* Input */
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        .input-row input {
+            flex: 1;
+            padding: 14px 18px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(0, 0, 0, 0.3);
+            color: #e2e8f0;
+            font-size: 0.9em;
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        .input-row input:focus {
+            border-color: rgba(192, 132, 252, 0.3);
+            box-shadow: 0 0 30px rgba(192, 132, 252, 0.05);
+        }
+
+        .input-row input::placeholder {
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Log */
+        .log-area {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 14px;
+            padding: 14px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.75em;
+            line-height: 1.8;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .log-area::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .log-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .log-area::-webkit-scrollbar-thumb {
+            background: rgba(192, 132, 252, 0.3);
+            border-radius: 10px;
+        }
+
+        .log-entry {
+            padding: 2px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            animation: fadeIn 0.2s ease;
+        }
+
+        .log-entry .time {
+            color: rgba(255, 255, 255, 0.2);
+            margin-right: 10px;
+        }
+
+        .log-entry .cmd { color: #60a5fa; }
+        .log-entry .resp { color: #34d399; }
+        .log-entry .err { color: #f87171; }
+        .log-entry .sys { color: rgba(255, 255, 255, 0.3); }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .header h1 { font-size: 1.8em; }
+            .status-bar { flex-direction: column; align-items: stretch; }
+            .btn-group { justify-content: center; }
+            .status-left { justify-content: center; }
+            .cmd-grid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
+            .now-playing { flex-direction: column; text-align: center; }
+            .input-row { flex-direction: column; }
+            .btn { text-align: center; justify-content: center; }
+            .token-stats { justify-content: center; }
+        }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(192, 132, 252, 0.3); border-radius: 10px; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- HEADER -->
+    <div class="header">
+        <h1>🌸 RINTU DASHBOARD</h1>
+        <div class="subtitle">✦ Discord Self-Bot Controller ✦</div>
+        <div class="glow-line"></div>
+    </div>
+
+    <!-- TOKEN MANAGER -->
+    <div class="card">
+        <div class="card-title">🔑 Token Manager</div>
+        <div class="token-area">
+            <textarea id="tokenInput" placeholder="Paste your tokens here (one per line)&#10;Example:&#10;mfa.xxxxx&#10;mfa.yyyyy&#10;mfa.zzzzz"></textarea>
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                <div class="token-stats">
+                    <span>📊 Tokens: <span class="count" id="tokenCount">0</span></span>
+                    <span>✅ Valid: <span class="count" id="validCount">0</span></span>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="btn btn-save" id="saveTokensBtn">💾 Save Tokens</button>
+                    <button class="btn btn-glow" id="loadTokensBtn">📂 Load Saved</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STATUS BAR -->
+    <div class="card">
+        <div class="status-bar">
+            <div class="status-left">
+                <span class="status-dot offline" id="statusDot"></span>
+                <span class="status-text offline" id="statusText">OFFLINE</span>
+                <span class="status-badge">🤖 <span id="botCount">0</span> bots</span>
+                <span class="status-badge">🔊 <span id="volDisplay">100</span>%</span>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-start" id="startBtn">▶ START</button>
+                <button class="btn btn-stop" id="stopBtn">■ STOP</button>
+            </div>
+        </div>
+
+        <!-- Now Playing -->
+        <div class="now-playing">
+            <span class="icon">🎵</span>
+            <div style="flex:1;min-width:0;">
+                <div class="label">NOW PLAYING</div>
+                <div class="title" id="nowPlaying">✨ Ready to play</div>
+            </div>
+            <div class="effects-wrap" id="effectsWrap"></div>
+        </div>
+    </div>
+
+    <!-- QUICK COMMANDS -->
+    <div class="card">
+        <div class="card-title">⚡ Quick Commands</div>
+        <div class="cmd-grid">
+            <button class="cmd-btn" data-cmd="stop"><span class="icon">⏹️</span><span class="label">Stop</span></button>
+            <button class="cmd-btn" data-cmd="pause"><span class="icon">⏸️</span><span class="label">Pause</span></button>
+            <button class="cmd-btn" data-cmd="resume"><span class="icon">▶️</span><span class="label">Resume</span></button>
+            <button class="cmd-btn" data-cmd="blast"><span class="icon">🔥</span><span class="label">Blast</span></button>
+            <button class="cmd-btn" data-cmd="doubleblast"><span class="icon">💥</span><span class="label">Double</span></button>
+            <button class="cmd-btn" data-cmd="superloud"><span class="icon">🔊</span><span class="label">Super</span></button>
+            <button class="cmd-btn" data-cmd="forceloud"><span class="icon">⚡</span><span class="label">Force</span></button>
+            <button class="cmd-btn" data-cmd="bassboost"><span class="icon">🎵</span><span class="label">Bass</span></button>
+            <button class="cmd-btn" data-cmd="pungi"><span class="icon">🐍</span><span class="label">Pungi</span></button>
+            <button class="cmd-btn" data-cmd="loudmode"><span class="icon">📢</span><span class="label">Loud</span></button>
+            <button class="cmd-btn" data-cmd="loop"><span class="icon">🔄</span><span class="label">Loop</span></button>
+            <button class="cmd-btn" data-cmd="leave"><span class="icon">👋</span><span class="label">Leave</span></button>
+            <button class="cmd-btn" data-cmd="max"><span class="icon">💀</span><span class="label">Max</span></button>
+            <button class="cmd-btn" data-cmd="status"><span class="icon">📊</span><span class="label">Status</span></button>
+        </div>
+    </div>
+
+    <!-- CUSTOM COMMAND -->
+    <div class="card">
+        <div class="card-title">⌨️ Custom Command</div>
+        <div class="input-row">
+            <input id="cmdInput" placeholder='play https://youtube.com/... or channel_id'>
+            <button class="btn btn-glow" id="sendBtn">Send ✦</button>
+        </div>
+    </div>
+
+    <!-- LOG -->
+    <div class="card">
+        <div class="card-title">📋 Activity Log</div>
+        <div class="log-area" id="logArea">
+            <div class="log-entry"><span class="time">[✦]</span> <span class="sys">RINTU DASHBOARD ready. Add tokens and press START.</span></div>
+        </div>
+    </div>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+const logArea = document.getElementById('logArea');
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const botCount = document.getElementById('botCount');
+const volDisplay = document.getElementById('volDisplay');
+const nowPlaying = document.getElementById('nowPlaying');
+const effectsWrap = document.getElementById('effectsWrap');
+const tokenInput = document.getElementById('tokenInput');
+const tokenCount = document.getElementById('tokenCount');
+const validCount = document.getElementById('validCount');
+
+// ─── TOKEN MANAGEMENT ───
+function updateTokenStats() {
+    const text = tokenInput.value;
+    const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 10);
+    tokenCount.textContent = lines.length;
+    validCount.textContent = lines.filter(l => l.startsWith('mfa.') || l.length > 20).length;
+}
+
+tokenInput.addEventListener('input', updateTokenStats);
+
+function getTokensFromInput() {
+    const text = tokenInput.value;
+    const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 10);
+    return lines;
+}
+
+document.getElementById('saveTokensBtn').onclick = () => {
+    const tokens = getTokensFromInput();
+    if (tokens.length === 0) {
+        addLog('❌ No tokens to save!', 'err');
+        return;
+    }
+    localStorage.setItem('rintu_tokens', JSON.stringify(tokens));
+    addLog(`💾 Saved ${tokens.length} tokens to browser`, 'resp');
+};
+
+document.getElementById('loadTokensBtn').onclick = () => {
+    const saved = localStorage.getItem('rintu_tokens');
+    if (!saved) {
+        addLog('❌ No saved tokens found', 'err');
+        return;
+    }
+    try {
+        const tokens = JSON.parse(saved);
+        tokenInput.value = tokens.join('\n');
+        updateTokenStats();
+        addLog(`📂 Loaded ${tokens.length} saved tokens`, 'resp');
+    } catch (e) {
+        addLog('❌ Error loading tokens', 'err');
+    }
+};
+
+// Auto-load tokens on page load
+window.onload = () => {
+    const saved = localStorage.getItem('rintu_tokens');
+    if (saved) {
+        try {
+            const tokens = JSON.parse(saved);
+            tokenInput.value = tokens.join('\n');
+            updateTokenStats();
+            addLog(`📂 Auto-loaded ${tokens.length} tokens`, 'sys');
+        } catch (e) {}
+    }
+};
+
+// ─── LOGGING ───
+function addLog(msg, type = 'sys') {
+    const time = new Date().toLocaleTimeString();
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML = `<span class="time">[${time}]</span> <span class="${type}">${msg}</span>`;
+    logArea.appendChild(entry);
+    logArea.scrollTop = logArea.scrollHeight;
+}
+
+// ─── STATUS UPDATE ───
+function updateStatus(running, count, title, vol) {
+    statusDot.className = `status-dot ${running ? 'online' : 'offline'}`;
+    statusText.className = `status-text ${running ? 'online' : 'offline'}`;
+    statusText.textContent = running ? 'ONLINE' : 'OFFLINE';
+    botCount.textContent = count || 0;
+    if (vol !== undefined) volDisplay.textContent = Math.round(vol);
+    if (title && title !== 'Nothing playing') {
+        nowPlaying.textContent = title;
+    } else if (!title || title === 'Nothing playing') {
+        nowPlaying.textContent = '✨ Ready to play';
+    }
+}
+
+function updateEffects(data) {
+    const map = [
+        ['bassboost', '🎵 Bass', 'badge-bass'],
+        ['blast', '🔥 Blast', 'badge-blast'],
+        ['pungi', '🐍 Pungi', 'badge-pungi'],
+        ['superLoudMode', '🔊 Super', 'badge-super'],
+        ['forceLoudMode', '⚡ Force', 'badge-force'],
+        ['loopMode', '🔄 Loop', 'badge-loop'],
+        ['loudMode', '📢 Loud', 'badge-loud']
+    ];
+    effectsWrap.innerHTML = '';
+    for (const [key, label, cls] of map) {
+        if (data[key]) {
+            const badge = document.createElement('span');
+            badge.className = `badge ${cls}`;
+            badge.textContent = label;
+            effectsWrap.appendChild(badge);
+        }
+    }
+}
+
+// ─── SOCKET EVENTS ───
+socket.on('status_update', (d) => {
+    updateStatus(d.isRunning, d.botCount, d.currentTitle, d.volume);
+    updateEffects(d);
+});
+
+socket.on('bots_started', (d) => {
+    addLog(`🚀 ${d.count} bots started successfully`, 'resp');
+    updateStatus(true, d.count);
+});
+
+socket.on('bots_stopped', () => {
+    addLog('⛔ All bots stopped', 'err');
+    updateStatus(false, 0);
+});
+
+socket.on('bot_status', (d) => {
+    addLog(`🤖 Bot ${d.index}/${d.total}: ${d.tag} — ${d.status}`, 'resp');
+});
+
+socket.on('audio_update', (d) => {
+    if (d.title) nowPlaying.textContent = d.title;
+    if (d.volume) volDisplay.textContent = Math.round(d.volume);
+    if (d.status === 'playing') addLog(`▶️ Playing: ${d.title}`, 'resp');
+});
+
+socket.on('command_response', (d) => {
+    const isErr = d.response.includes('❌') || d.response.includes('Error') || d.response.includes('error');
+    addLog(`✦ ${d.command} → ${d.response}`, isErr ? 'err' : 'resp');
+});
+
+// ─── BUTTONS ───
+document.getElementById('startBtn').onclick = () => {
+    const tokens = getTokensFromInput();
+    if (tokens.length === 0) {
+        addLog('❌ Please add at least one token first!', 'err');
+        return;
+    }
+    localStorage.setItem('rintu_tokens', JSON.stringify(tokens));
+    socket.emit('start_bots_with_tokens', { tokens });
+    addLog(`🚀 Starting ${tokens.length} bots...`, 'sys');
+};
+
+document.getElementById('stopBtn').onclick = () => {
+    socket.emit('stop_bots');
+    addLog('⛔ Stopping bots...', 'sys');
+};
+
+async function sendCmd(cmd) {
+    if (!cmd) return;
+    try {
+        const res = await fetch('/api/command', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ command: cmd })
+        });
+        const data = await res.json();
+        if (data.response) {
+            const isErr = data.response.includes('❌') || data.response.includes('Error');
+            addLog(`✦ ${cmd} → ${data.response}`, isErr ? 'err' : 'resp');
+        }
+    } catch (e) {
+        addLog(`❌ ${e.message}`, 'err');
+    }
+}
+
+document.getElementById('sendBtn').onclick = () => {
+    const inp = document.getElementById('cmdInput');
+    sendCmd(inp.value.trim());
+    inp.value = '';
+};
+
+document.getElementById('cmdInput').onkeypress = (e) => {
+    if (e.key === 'Enter') document.getElementById('sendBtn').click();
+};
+
+// Quick command buttons
+document.querySelectorAll('.cmd-btn').forEach(btn => {
+    btn.onclick = async () => {
+        const cmd = btn.dataset.cmd;
+        if (cmd === 'play') {
+            const url = prompt('🎵 Enter YouTube URL or audio URL:');
+            if (url) await sendCmd(`play ${url}`);
+            return;
+        }
+        await sendCmd(cmd);
+    };
+});
+
+// ─── INITIAL STATUS ───
+fetch('/api/status').then(r => r.json()).then(d => {
+    updateStatus(d.isRunning, d.botCount, d.currentTitle, d.volume);
+    updateEffects(d);
+}).catch(console.error);
+
+// Poll for effects updates
+setInterval(() => {
+    fetch('/api/status').then(r => r.json()).then(d => {
+        updateEffects(d);
+        if (d.currentTitle && d.currentTitle !== 'Nothing playing') {
+            nowPlaying.textContent = d.currentTitle;
+        }
+        if (d.volume !== undefined) volDisplay.textContent = Math.round(d.volume);
+    }).catch(console.error);
+}, 3000);
+</script>
+</body>
+</html>
