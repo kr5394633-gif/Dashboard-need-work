@@ -2,15 +2,11 @@
   "name": "pookie-army",
   "version": "1.0.0",
   "description": "🌸 RINTU'S POOKIE ARMY 🌸",
-  "main": "server.js",
+  "main": "index.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node index.js"
   },
   "dependencies": {
-    "express": "^4.18.2",
-    "discord.js-selfbot-v13": "^2.14.0",
-    "@discordjs/voice": "^0.16.0",
-    "ytdl-core": "^4.11.5",
-    "ffmpeg-static": "^5.2.0"
+    "express": "^4.18.2"
   }
 }
