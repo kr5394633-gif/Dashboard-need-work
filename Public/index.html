@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🌸 POOKIE ARMY 🌸</title>
+    <title>🌸 ULTIMATE POOKIE ARMY 🌸</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -16,7 +16,7 @@
             padding: 20px;
         }
         .container {
-            max-width: 900px;
+            max-width: 1200px;
             width: 100%;
             background: rgba(255, 20, 147, 0.06);
             border: 2px solid rgba(255, 105, 180, 0.25);
@@ -53,55 +53,106 @@
         }
         .stat-box .num { color: #ff69b4; font-size: 1.5em; font-weight: bold; }
         .stat-box .label { color: #ffb6c188; font-size: 0.7em; text-transform: uppercase; }
+        .tab-bar {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin: 15px 0;
+        }
+        .tab-btn {
+            padding: 8px 20px;
+            border: 1px solid rgba(255,105,180,0.2);
+            background: rgba(255,20,147,0.05);
+            color: #ffb6c188;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            font-size: 0.85em;
+        }
+        .tab-btn:hover { background: rgba(255,105,180,0.1); }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #ff69b4, #ff1493);
+            color: white;
+            border-color: #ff69b4;
+        }
+        .tab-content { display: none; animation: fadeIn 0.3s; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .section-box {
+            background: rgba(255, 105, 180, 0.04);
+            border-radius: 14px;
+            padding: 15px;
+            margin: 8px 0;
+            border: 1px solid rgba(255, 105, 180, 0.06);
+        }
+        .section-title { color: #ff69b4; font-size: 0.85em; margin-bottom: 8px; font-weight: bold; }
         .input-area {
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
             justify-content: center;
-            margin: 10px 0;
+            margin: 8px 0;
         }
         .input-area textarea {
-            padding: 12px 16px;
+            padding: 10px 15px;
             border-radius: 12px;
             border: 1px solid rgba(255, 105, 180, 0.25);
             background: rgba(255, 255, 255, 0.03);
             color: #ffe4ec;
-            font-size: 0.9em;
+            font-size: 0.85em;
             flex: 2;
             min-width: 200px;
-            min-height: 80px;
+            min-height: 60px;
             outline: none;
             resize: vertical;
             font-family: inherit;
         }
         .input-area textarea:focus { border-color: #ff69b4; }
         .input-area textarea::placeholder { color: #ffb6c155; }
+        .input-area input {
+            padding: 10px 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 105, 180, 0.25);
+            background: rgba(255, 255, 255, 0.03);
+            color: #ffe4ec;
+            font-size: 0.9em;
+            flex: 1;
+            min-width: 120px;
+            outline: none;
+        }
+        .input-area input:focus { border-color: #ff69b4; }
+        .input-area input::placeholder { color: #ffb6c155; }
         .input-area button {
-            padding: 10px 20px;
+            padding: 10px 18px;
             border: none;
             border-radius: 12px;
             background: linear-gradient(135deg, #ff69b4, #ff1493);
             color: white;
             font-weight: bold;
             cursor: pointer;
-            font-size: 0.9em;
+            font-size: 0.85em;
             transition: 0.3s;
         }
         .input-area button:hover { transform: scale(1.03); box-shadow: 0 0 20px rgba(255,20,147,0.3); }
         .input-area button.green { background: linear-gradient(135deg, #00cc88, #009966); }
         .input-area button.red { background: linear-gradient(135deg, #ff4444, #cc0000); }
-        .input-area button.purple { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
         .input-area button.orange { background: linear-gradient(135deg, #ff8800, #cc6600); }
+        .input-area button.purple { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
+        .input-area button.blast { background: linear-gradient(135deg, #ff0000, #cc0000); animation: pulse 1s infinite; }
+        .input-area button.cyan { background: linear-gradient(135deg, #00ccff, #0099cc); }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
         .token-list {
-            margin-top: 10px;
+            margin-top: 8px;
             color: #ffb6c1;
-            max-height: 250px;
+            max-height: 200px;
             overflow-y: auto;
             font-size: 0.85em;
         }
         .token-item {
             background: rgba(255, 105, 180, 0.04);
-            padding: 8px 14px;
+            padding: 6px 14px;
             margin: 3px 0;
             border-radius: 8px;
             border-left: 3px solid #ff69b4;
@@ -113,7 +164,6 @@
         .token-item .offline { color: #ff69b488; }
         .token-item .error { color: #ff4444; }
         .token-item .starting { color: #ffcc00; }
-        .token-item .tag { color: #ffb6c155; font-size: 0.7em; }
         .token-item .remove {
             background: none;
             border: none;
@@ -122,15 +172,6 @@
             font-size: 1em;
         }
         .token-item .remove:hover { color: #ff4444; }
-        .footer {
-            text-align: center;
-            margin-top: 20px;
-            color: #ffb6c133;
-            font-size: 0.7em;
-            border-top: 1px solid rgba(255, 105, 180, 0.06);
-            padding-top: 15px;
-        }
-        .footer strong { color: #ff69b466; }
         .status-dot {
             display: inline-block;
             width: 8px;
@@ -143,11 +184,67 @@
         .status-dot.error { background: #ff4444; }
         .status-dot.starting { background: #ffcc00; animation: blink 0.5s infinite; }
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .setting-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 8px;
+        }
+        .setting-card {
+            background: rgba(255,105,180,0.04);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            border: 1px solid rgba(255,105,180,0.06);
+        }
+        .setting-card .label { color: #ffb6c188; font-size: 0.65em; text-transform: uppercase; }
+        .setting-card .value { color: #ff69b4; font-size: 1em; font-weight: bold; margin: 3px 0; }
+        .setting-card .toggle-btn {
+            padding: 4px 12px;
+            border: 1px solid rgba(255,105,180,0.2);
+            border-radius: 15px;
+            background: rgba(255,20,147,0.05);
+            color: #ffb6c1;
+            cursor: pointer;
+            font-size: 0.7em;
+            transition: 0.3s;
+        }
+        .setting-card .toggle-btn:hover { background: rgba(255,105,180,0.15); }
+        .setting-card .toggle-btn.active { background: #ff69b4; color: white; border-color: #ff69b4; }
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #ffb6c133;
+            font-size: 0.7em;
+            border-top: 1px solid rgba(255, 105, 180, 0.06);
+            padding-top: 15px;
+        }
+        .footer strong { color: #ff69b466; }
+        .bot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .bot-card {
+            background: rgba(255,105,180,0.04);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            border: 1px solid rgba(255,105,180,0.06);
+        }
+        .bot-card .name { color: #ff69b4; font-weight: bold; font-size: 0.85em; }
+        .bot-card .tag { color: #ffb6c155; font-size: 0.7em; }
+        .bot-card .status { font-size: 0.7em; color: #ffb6c188; margin-top: 3px; }
+        @media (max-width: 600px) {
+            .container { padding: 15px; }
+            h1 { font-size: 1.8em; }
+            .setting-grid { grid-template-columns: 1fr 1fr; }
+        }
     </style>
 </head>
 <body>
 <div class="container">
-    <h1>🌸 POOKIE ARMY 🌸</h1>
+    <h1>🌸 ULTIMATE POOKIE ARMY 🌸</h1>
     <div class="subtitle">💖 <span>RINTU'S PRIVATE</span> · NO RULES · ALL CUTE 💖</div>
     
     <div class="status-card">
@@ -157,33 +254,92 @@
 
     <div class="stats-row">
         <div class="stat-box"><div class="num" id="statTokens">0</div><div class="label">Tokens</div></div>
-        <div class="stat-box"><div class="num" id="statBots">0</div><div class="label">Online Bots</div></div>
+        <div class="stat-box"><div class="num" id="statBots">0</div><div class="label">Online</div></div>
         <div class="stat-box"><div class="num" id="statVC">0</div><div class="label">In VC</div></div>
     </div>
 
-    <div style="margin: 15px 0;">
-        <div class="input-area">
-            <textarea id="tokenInput" placeholder="Paste Discord tokens here...&#10;One per line"></textarea>
+    <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('tokens')">🪙 Tokens</button>
+        <button class="tab-btn" onclick="switchTab('bots')">🎮 Bots</button>
+        <button class="tab-btn" onclick="switchTab('music')">🎵 Music</button>
+        <button class="tab-btn" onclick="switchTab('settings')">⚙️ Settings</button>
+    </div>
+
+    <!-- TOKENS -->
+    <div id="tab-tokens" class="tab-content active">
+        <div class="section-box">
+            <div class="section-title">📥 Add Tokens</div>
+            <div class="input-area">
+                <textarea id="tokenInput" placeholder="Paste Discord tokens here...&#10;One per line"></textarea>
+            </div>
+            <div class="input-area">
+                <button onclick="addTokens()" class="purple">📥 Add & Start</button>
+                <button onclick="startAll()" class="green">🚀 Start All</button>
+                <button onclick="stopAll()" class="red">⏹️ Stop All</button>
+                <button onclick="removeAllTokens()" class="red">🗑️ Remove All</button>
+            </div>
         </div>
-        <div class="input-area">
-            <button onclick="addTokens()" class="purple">📥 Add & Start</button>
-            <button onclick="startAll()" class="green">🚀 Start All</button>
-            <button onclick="stopAll()" class="red">⏹️ Stop All</button>
-            <button onclick="removeAllTokens()" class="red">🗑️ Remove All</button>
-            <button onclick="refreshStatus()" class="orange">🔄 Refresh</button>
+        <div class="token-list" id="tokenList"><div style="color:#ffb6c155; text-align:center; padding:10px;">💖 No tokens yet</div></div>
+    </div>
+
+    <!-- BOTS -->
+    <div id="tab-bots" class="tab-content">
+        <div class="section-box">
+            <div class="section-title">🎮 Active Bots</div>
+            <div class="bot-grid" id="botGrid"><div style="color:#ffb6c155; text-align:center; padding:15px; grid-column:1/-1;">💤 No active bots</div></div>
+        </div>
+        <div class="section-box">
+            <div class="section-title">🔊 Voice Channel</div>
+            <div class="input-area">
+                <input id="guildId" placeholder="Guild/Server ID">
+                <input id="channelId" placeholder="Voice Channel ID">
+                <button onclick="joinChannel()" class="green">🔊 Join</button>
+                <button onclick="leaveChannel()" class="red">🔇 Leave</button>
+            </div>
+            <div style="color:#ffb6c155; font-size:0.7em; text-align:center;">💡 Enable Developer Mode → Right-click server/channel → Copy ID</div>
         </div>
     </div>
 
-    <div class="token-list" id="tokenList"><div style="color:#ffb6c155; text-align:center; padding:10px;">💖 No tokens yet</div></div>
+    <!-- MUSIC -->
+    <div id="tab-music" class="tab-content">
+        <div class="section-box">
+            <div class="section-title">🎵 Music Control</div>
+            <div class="input-area">
+                <input id="musicUrl" placeholder="YouTube URL or search..." style="flex:2; min-width:150px;">
+                <button onclick="playMusic()" class="green">▶️ Play</button>
+                <button onclick="stopMusic()" class="red">⏹️ Stop</button>
+                <button onclick="pauseMusic()" class="orange">⏸️ Pause</button>
+                <button onclick="resumeMusic()" class="cyan">▶️ Resume</button>
+                <button onclick="blastAll()" class="blast">💥 BLAST</button>
+            </div>
+            <div id="nowPlaying" style="color:#ffb6c155; text-align:center; font-size:0.8em; margin-top:5px;">🎵 Nothing playing</div>
+        </div>
+    </div>
 
-    <div class="footer">🌸 <strong>RINTU'S ARMY</strong> · v3.0 · REAL SELFBOTS 💕</div>
+    <!-- SETTINGS -->
+    <div id="tab-settings" class="tab-content">
+        <div class="section-box">
+            <div class="section-title">⚙️ Audio Settings</div>
+            <div class="setting-grid" id="settingsGrid">
+                <div class="setting-card"><div class="label">Loop</div><div class="value" id="s-loop">OFF</div><button class="toggle-btn" onclick="toggleSetting('loop')">Toggle</button></div>
+                <div class="setting-card"><div class="label">Bassboost</div><div class="value" id="s-bassboost">OFF</div><button class="toggle-btn" onclick="toggleSetting('bassboost')">Toggle</button></div>
+                <div class="setting-card"><div class="label">Blast Mode</div><div class="value" id="s-blastMode">OFF</div><button class="toggle-btn" onclick="toggleSetting('blastMode')">💥 Toggle</button></div>
+                <div class="setting-card"><div class="label">Pungi Mode</div><div class="value" id="s-pungiMode">OFF</div><button class="toggle-btn" onclick="toggleSetting('pungiMode')">🐍 Toggle</button></div>
+                <div class="setting-card"><div class="label">Super Loud</div><div class="value" id="s-superLoudMode">OFF</div><button class="toggle-btn" onclick="toggleSetting('superLoudMode')">🔊 Toggle</button></div>
+                <div class="setting-card"><div class="label">Force Loud</div><div class="value" id="s-forceLoudMode">OFF</div><button class="toggle-btn" onclick="toggleSetting('forceLoudMode')">🔥 Toggle</button></div>
+                <div class="setting-card"><div class="label">Blast Volume</div><div class="value" id="s-blastVolume">50</div><button class="toggle-btn" onclick="setValue('blastVolume', prompt('Enter blast volume (1-500):') || 50)">Set</button></div>
+                <div class="setting-card"><div class="label">Pungi Intensity</div><div class="value" id="s-pungiIntensity">50</div><button class="toggle-btn" onclick="setValue('pungiIntensity', prompt('Enter pungi intensity (1-200):') || 50)">Set</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">🌸 <strong>RINTU'S ULTIMATE ARMY</strong> · v3.0 · SELFBOT + AUDIO ENGINE 💕</div>
 </div>
 
 <script>
 let authToken = '';
 let allTokens = [];
 
-// ===== LOGIN =====
 function autoLogin() {
     document.getElementById('statusMsg').textContent = '⏳ Logging in...';
     fetch('/api/login', {
@@ -196,103 +352,83 @@ function autoLogin() {
         if (data.token) {
             authToken = data.token;
             document.getElementById('statusMsg').textContent = '✅ Connected!';
-            document.getElementById('detailMsg').textContent = 'Add tokens to start bots! 🚀';
+            document.getElementById('detailMsg').textContent = 'Ultimate Army Ready! 🚀';
             loadTokens();
             loadStatus();
+            loadSettings();
             setInterval(loadTokens, 5000);
             setInterval(loadStatus, 5000);
         } else {
             document.getElementById('statusMsg').textContent = '❌ Login failed';
         }
     })
-    .catch(err => {
-        document.getElementById('statusMsg').textContent = '⚠️ Error';
-        console.error('Login error:', err);
-        setTimeout(autoLogin, 3000);
+    .catch(() => setTimeout(autoLogin, 3000));
+}
+
+function switchTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => {
+        if (b.getAttribute('onclick') === "switchTab('" + tabName + "')") {
+            b.classList.add('active');
+        }
     });
+    document.getElementById('tab-' + tabName).classList.add('active');
+    if (tabName === 'bots') loadBots();
 }
 
 function apiCall(endpoint, method, body) {
     return new Promise((resolve, reject) => {
-        const opts = {
-            method: method || 'GET',
-            headers: { 'Authorization': authToken, 'Content-Type': 'application/json' }
-        };
+        const opts = { method: method || 'GET', headers: { 'Authorization': authToken, 'Content-Type': 'application/json' } };
         if (body) opts.body = JSON.stringify(body);
-        fetch(endpoint, opts)
-            .then(r => r.json())
-            .then(resolve)
-            .catch(reject);
+        fetch(endpoint, opts).then(r => r.json()).then(resolve).catch(reject);
     });
 }
 
-// ===== ADD TOKENS =====
+// ===== TOKENS =====
 function addTokens() {
     const raw = document.getElementById('tokenInput').value.trim();
     if (!raw) { alert('🌸 Paste at least one token!'); return; }
-    
     const tokenList = raw.split(/[\n,]+/).map(t => t.trim()).filter(t => t.length > 10);
-    if (tokenList.length === 0) {
-        alert('🌸 No valid tokens! Tokens should be at least 10 characters.');
-        return;
-    }
-    
+    if (tokenList.length === 0) { alert('🌸 No valid tokens!'); return; }
     document.getElementById('statusMsg').textContent = '⏳ Adding ' + tokenList.length + ' tokens...';
-    
     apiCall('/api/add-tokens', 'POST', { tokens: tokenList, autoStart: true })
         .then(data => {
             if (data.success) {
                 document.getElementById('tokenInput').value = '';
-                document.getElementById('statusMsg').textContent = '✅ Added ' + data.added + ' tokens!';
-                document.getElementById('detailMsg').textContent = data.message || 'Success!';
-                loadTokens();
-                loadStatus();
-            } else {
-                alert('❌ ' + (data.error || 'Failed'));
-                document.getElementById('statusMsg').textContent = '❌ Failed';
-            }
-        })
-        .catch(err => {
-            alert('❌ Network error: ' + err.message);
-            document.getElementById('statusMsg').textContent = '❌ Error';
+                document.getElementById('statusMsg').textContent = '✅ Added ' + data.added + ' tokens, Started ' + (data.started || 0);
+                loadTokens(); loadBots(); loadStatus();
+            } else { alert('❌ ' + (data.error || 'Failed')); }
         });
 }
 
-// ===== LOAD TOKENS =====
 function loadTokens() {
     if (!authToken) return;
-    apiCall('/api/tokens')
-        .then(data => {
-            allTokens = data || [];
-            document.getElementById('statTokens').textContent = allTokens.length;
-            const container = document.getElementById('tokenList');
-            if (allTokens.length === 0) {
-                container.innerHTML = '<div style="color:#ffb6c155; text-align:center; padding:10px;">💖 No tokens yet</div>';
-                return;
-            }
-            let html = '';
-            for (let t of allTokens) {
-                let statusClass = t.status;
-                let statusText = t.status.toUpperCase();
-                if (t.status === 'active') { statusText = '🩷 ONLINE'; statusClass = 'online'; }
-                else if (t.status === 'inactive') { statusText = '💤 OFFLINE'; statusClass = 'offline'; }
-                else if (t.status === 'error') { statusText = '❌ ERROR'; statusClass = 'error'; }
-                else if (t.status === 'starting' || t.status === 'pending') { statusText = '⏳ STARTING'; statusClass = 'starting'; }
-                else { statusText = '❓ UNKNOWN'; statusClass = 'offline'; }
-                
-                html += `<div class="token-item">
-                    <span>
-                        <span class="status-dot ${statusClass}"></span>
-                        🔑 ${t.id.slice(-8)}
-                        <span class="tag">${t.tag || t.username || ''}</span>
-                    </span>
-                    <span class="${statusClass}">${statusText}</span>
-                    <button class="remove" onclick="removeToken('${t.id}')">✕</button>
-                </div>`;
-            }
-            container.innerHTML = html;
-        })
-        .catch(err => console.error('Load tokens error:', err));
+    apiCall('/api/tokens').then(data => {
+        allTokens = data || [];
+        document.getElementById('statTokens').textContent = allTokens.length;
+        const container = document.getElementById('tokenList');
+        if (allTokens.length === 0) {
+            container.innerHTML = '<div style="color:#ffb6c155; text-align:center; padding:10px;">💖 No tokens yet</div>';
+            return;
+        }
+        let html = '';
+        for (let t of allTokens) {
+            let statusClass = t.status;
+            let statusText = t.status.toUpperCase();
+            if (t.status === 'active') { statusText = '🩷 ONLINE'; statusClass = 'online'; }
+            else if (t.status === 'inactive') { statusText = '💤 OFFLINE'; statusClass = 'offline'; }
+            else if (t.status === 'error') { statusText = '❌ ERROR'; statusClass = 'error'; }
+            else if (t.status === 'starting' || t.status === 'pending') { statusText = '⏳ STARTING'; statusClass = 'starting'; }
+            else { statusText = '❓ UNKNOWN'; statusClass = 'offline'; }
+            html += `<div class="token-item">
+                <span><span class="status-dot ${statusClass}"></span>🔑 ${t.id.slice(-8)} <span style="font-size:0.7em;color:#ffb6c155;">${t.tag || t.username || ''}</span></span>
+                <span class="${statusClass}">${statusText}</span>
+                <button class="remove" onclick="removeToken('${t.id}')">✕</button>
+            </div>`;
+        }
+        container.innerHTML = html;
+    });
 }
 
 function removeToken(id) {
@@ -302,24 +438,44 @@ function removeToken(id) {
 
 function removeAllTokens() {
     if (!confirm('⚠️ Remove ALL tokens?')) return;
-    apiCall('/api/remove-all-tokens', 'POST').then(() => { loadTokens(); loadStatus(); });
+    apiCall('/api/remove-all-tokens', 'POST').then(() => { loadTokens(); loadBots(); loadStatus(); });
 }
 
 function startAll() {
-    document.getElementById('statusMsg').textContent = '🚀 Starting all bots...';
+    document.getElementById('statusMsg').textContent = '🚀 Starting...';
     apiCall('/api/start-all', 'POST').then(data => {
         document.getElementById('statusMsg').textContent = '🚀 Started ' + (data.started || 0) + ' bot(s)!';
-        loadTokens();
-        loadStatus();
+        loadTokens(); loadBots(); loadStatus();
     });
 }
 
 function stopAll() {
-    document.getElementById('statusMsg').textContent = '⏹️ Stopping all bots...';
+    document.getElementById('statusMsg').textContent = '⏹️ Stopping...';
     apiCall('/api/stop-all', 'POST').then(data => {
         document.getElementById('statusMsg').textContent = '⏹️ Stopped ' + (data.stopped || 0) + ' bot(s)';
-        loadTokens();
-        loadStatus();
+        loadTokens(); loadBots(); loadStatus();
+    });
+}
+
+// ===== BOTS =====
+function loadBots() {
+    if (!authToken) return;
+    apiCall('/api/bots').then(data => {
+        const container = document.getElementById('botGrid');
+        document.getElementById('statBots').textContent = data ? data.length : 0;
+        if (!data || data.length === 0) {
+            container.innerHTML = '<div style="color:#ffb6c155; text-align:center; padding:15px; grid-column:1/-1;">💤 No active bots</div>';
+            return;
+        }
+        let html = '';
+        for (let b of data) {
+            html += `<div class="bot-card">
+                <div class="name">${b.username || 'Bot'}</div>
+                <div class="tag">${b.tag || ''}</div>
+                <div class="status">${b.inVC ? '🔊 In VC' : '💤 Idle'}</div>
+            </div>`;
+        }
+        container.innerHTML = html;
     });
 }
 
@@ -332,13 +488,92 @@ function loadStatus() {
     });
 }
 
-function refreshStatus() {
-    loadTokens();
-    loadStatus();
-    document.getElementById('statusMsg').textContent = '🔄 Refreshed!';
-    setTimeout(() => {
-        document.getElementById('statusMsg').textContent = '✅ Connected!';
-    }, 2000);
+// ===== VOICE =====
+function joinChannel() {
+    const guildId = document.getElementById('guildId').value.trim();
+    const channelId = document.getElementById('channelId').value.trim();
+    if (!guildId || !channelId) { alert('🌸 Enter both IDs!'); return; }
+    document.getElementById('statusMsg').textContent = '🔊 Joining...';
+    apiCall('/api/join-channel', 'POST', { guildId, channelId }).then(data => {
+        document.getElementById('statusMsg').textContent = '🔊 ' + (data.joined || 0) + ' bots joined!';
+        loadBots(); loadStatus();
+    });
+}
+
+function leaveChannel() {
+    document.getElementById('statusMsg').textContent = '🔇 Leaving...';
+    apiCall('/api/leave-channel', 'POST').then(data => {
+        document.getElementById('statusMsg').textContent = '🔇 ' + (data.left || 0) + ' bots left';
+        loadBots(); loadStatus();
+    });
+}
+
+// ===== MUSIC =====
+function playMusic() {
+    const url = document.getElementById('musicUrl').value.trim();
+    if (!url) { alert('🌸 Enter a URL or search!'); return; }
+    document.getElementById('statusMsg').textContent = '🎵 Playing...';
+    apiCall('/api/play', 'POST', { url }).then(data => {
+        if (data.success) {
+            document.getElementById('statusMsg').textContent = '🎵 Playing on ' + (data.played || 0) + ' bots';
+            document.getElementById('nowPlaying').textContent = '🎵 Now Playing: ' + (data.title || 'Unknown');
+        } else { alert('❌ ' + (data.error || 'Failed')); }
+    });
+}
+
+function stopMusic() {
+    apiCall('/api/stop-music', 'POST').then(data => {
+        document.getElementById('statusMsg').textContent = '⏹️ Stopped music';
+        document.getElementById('nowPlaying').textContent = '🎵 Nothing playing';
+    });
+}
+
+function pauseMusic() {
+    apiCall('/api/pause-music', 'POST').then(data => {
+        document.getElementById('statusMsg').textContent = '⏸️ Paused';
+    });
+}
+
+function resumeMusic() {
+    apiCall('/api/resume-music', 'POST').then(data => {
+        document.getElementById('statusMsg').textContent = '▶️ Resumed';
+    });
+}
+
+function blastAll() {
+    document.getElementById('statusMsg').textContent = '💥 BLAST MODE ACTIVATED!';
+    document.getElementById('nowPlaying').textContent = '💥 BLAST MODE - 20000% VOLUME!';
+}
+
+// ===== SETTINGS =====
+function loadSettings() {
+    if (!authToken) return;
+    apiCall('/api/settings').then(data => {
+        const s = data || {};
+        document.getElementById('s-loop').textContent = s.loop ? 'ON' : 'OFF';
+        document.getElementById('s-bassboost').textContent = s.bassboost ? 'ON' : 'OFF';
+        document.getElementById('s-blastMode').textContent = s.blastMode ? '🔥 ON' : 'OFF';
+        document.getElementById('s-pungiMode').textContent = s.pungiMode ? '🐍 ON' : 'OFF';
+        document.getElementById('s-superLoudMode').textContent = s.superLoudMode ? '🔊 ON' : 'OFF';
+        document.getElementById('s-forceLoudMode').textContent = s.forceLoudMode ? '🔥 ON' : 'OFF';
+        document.getElementById('s-blastVolume').textContent = s.blastVolume || 50;
+        document.getElementById('s-pungiIntensity').textContent = s.pungiIntensity || 50;
+    });
+}
+
+function toggleSetting(setting) {
+    apiCall('/api/settings', 'POST', { setting, value: null }).then(() => {
+        loadSettings();
+        document.getElementById('statusMsg').textContent = '⚙️ ' + setting + ' toggled';
+    });
+}
+
+function setValue(setting, value) {
+    if (!value || isNaN(value)) return;
+    apiCall('/api/settings', 'POST', { setting, value: parseFloat(value) }).then(() => {
+        loadSettings();
+        document.getElementById('statusMsg').textContent = '⚙️ ' + setting + ' = ' + value;
+    });
 }
 
 window.onload = function() {
