@@ -3,582 +3,371 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🌸 ULTIMATE POOKIE ARMY 🌸</title>
+    <title>🌸 RINTU DASHBOARD</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Poppins', sans-serif;
+            background: #0a0a1a;
             min-height: 100vh;
-            background: linear-gradient(135deg, #0a0011, #1a0020, #0a0011);
+            padding: 16px;
+            background-image: 
+                radial-gradient(ellipse at 10% 20%, rgba(120, 80, 255, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 90% 80%, rgba(255, 50, 150, 0.12) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(0, 150, 255, 0.05) 0%, transparent 70%);
             display: flex;
             justify-content: center;
-            align-items: center;
-            padding: 20px;
+            align-items: flex-start;
         }
+
         .container {
-            max-width: 1200px;
+            max-width: 850px;
             width: 100%;
-            background: rgba(255, 20, 147, 0.06);
-            border: 2px solid rgba(255, 105, 180, 0.25);
-            border-radius: 30px;
-            padding: 30px;
-            backdrop-filter: blur(10px);
+            margin: 0 auto;
         }
-        h1 { text-align: center; font-size: 2.5em; background: linear-gradient(135deg, #ff69b4, #ff1493); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .subtitle { text-align: center; color: #ffb6c1; font-size: 0.9em; letter-spacing: 4px; margin-bottom: 20px; }
-        .subtitle span { color: #ff69b4; font-weight: bold; }
-        .status-card {
-            background: rgba(255, 105, 180, 0.05);
-            border-radius: 16px;
-            padding: 15px;
+
+        /* Header */
+        .header {
             text-align: center;
-            border: 1px solid rgba(255, 105, 180, 0.1);
-            margin-bottom: 15px;
+            padding: 30px 0 25px;
+            position: relative;
         }
-        .status-card .msg { color: #ffb6c1; font-size: 1em; }
-        .status-card .detail { color: #ff69b488; font-size: 0.8em; }
-        .stats-row {
-            display: flex;
-            gap: 15px;
-            justify-content: center;
-            flex-wrap: wrap;
-            margin: 10px 0;
+
+        .header h1 {
+            font-family: 'Orbitron', monospace;
+            font-size: 2.8em;
+            font-weight: 900;
+            background: linear-gradient(135deg, #ff6b9d, #c084fc, #60a5fa);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 4s ease-in-out infinite;
+            text-shadow: 0 0 60px rgba(192, 132, 252, 0.3);
+            letter-spacing: 2px;
         }
-        .stat-box {
-            background: rgba(255,105,180,0.04);
-            padding: 8px 20px;
-            border-radius: 12px;
-            text-align: center;
-            border: 1px solid rgba(255,105,180,0.06);
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
         }
-        .stat-box .num { color: #ff69b4; font-size: 1.5em; font-weight: bold; }
-        .stat-box .label { color: #ffb6c188; font-size: 0.7em; text-transform: uppercase; }
-        .tab-bar {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-            justify-content: center;
-            margin: 15px 0;
-        }
-        .tab-btn {
-            padding: 8px 20px;
-            border: 1px solid rgba(255,105,180,0.2);
-            background: rgba(255,20,147,0.05);
-            color: #ffb6c188;
-            border-radius: 25px;
-            cursor: pointer;
-            font-weight: bold;
-            transition: 0.3s;
+
+        .header .subtitle {
+            color: rgba(255, 255, 255, 0.5);
             font-size: 0.85em;
+            letter-spacing: 4px;
+            margin-top: 4px;
+            font-weight: 300;
+            text-transform: uppercase;
         }
-        .tab-btn:hover { background: rgba(255,105,180,0.1); }
-        .tab-btn.active {
-            background: linear-gradient(135deg, #ff69b4, #ff1493);
-            color: white;
-            border-color: #ff69b4;
+
+        .header .glow-line {
+            width: 100px;
+            height: 3px;
+            margin: 12px auto 0;
+            background: linear-gradient(90deg, transparent, #c084fc, #ff6b9d, transparent);
+            border-radius: 10px;
+            animation: pulseGlow 2s ease-in-out infinite;
         }
-        .tab-content { display: none; animation: fadeIn 0.3s; }
-        .tab-content.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        .section-box {
-            background: rgba(255, 105, 180, 0.04);
+
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.4; transform: scaleX(0.8); }
+            50% { opacity: 1; transform: scaleX(1); }
+        }
+
+        /* Cards */
+        .card {
+            background: rgba(22, 22, 50, 0.75);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(192, 132, 252, 0.2);
+            box-shadow: 0 8px 40px rgba(120, 80, 255, 0.15);
+        }
+
+        .card-title {
+            font-size: 0.75em;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: rgba(255, 255, 255, 0.3);
+            margin-bottom: 14px;
+            font-weight: 600;
+        }
+
+        /* Token Manager */
+        .token-area {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .token-area textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 14px;
             border-radius: 14px;
-            padding: 15px;
-            margin: 8px 0;
-            border: 1px solid rgba(255, 105, 180, 0.06);
-        }
-        .section-title { color: #ff69b4; font-size: 0.85em; margin-bottom: 8px; font-weight: bold; }
-        .input-area {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            justify-content: center;
-            margin: 8px 0;
-        }
-        .input-area textarea {
-            padding: 10px 15px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 105, 180, 0.25);
-            background: rgba(255, 255, 255, 0.03);
-            color: #ffe4ec;
-            font-size: 0.85em;
-            flex: 2;
-            min-width: 200px;
-            min-height: 60px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(0, 0, 0, 0.3);
+            color: #e2e8f0;
+            font-size: 0.8em;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s;
             outline: none;
             resize: vertical;
-            font-family: inherit;
         }
-        .input-area textarea:focus { border-color: #ff69b4; }
-        .input-area textarea::placeholder { color: #ffb6c155; }
-        .input-area input {
-            padding: 10px 15px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 105, 180, 0.25);
-            background: rgba(255, 255, 255, 0.03);
-            color: #ffe4ec;
-            font-size: 0.9em;
-            flex: 1;
-            min-width: 120px;
-            outline: none;
+
+        .token-area textarea:focus {
+            border-color: rgba(192, 132, 252, 0.3);
+            box-shadow: 0 0 30px rgba(192, 132, 252, 0.05);
         }
-        .input-area input:focus { border-color: #ff69b4; }
-        .input-area input::placeholder { color: #ffb6c155; }
-        .input-area button {
-            padding: 10px 18px;
-            border: none;
-            border-radius: 12px;
-            background: linear-gradient(135deg, #ff69b4, #ff1493);
-            color: white;
-            font-weight: bold;
-            cursor: pointer;
-            font-size: 0.85em;
-            transition: 0.3s;
+
+        .token-area textarea::placeholder {
+            color: rgba(255, 255, 255, 0.2);
         }
-        .input-area button:hover { transform: scale(1.03); box-shadow: 0 0 20px rgba(255,20,147,0.3); }
-        .input-area button.green { background: linear-gradient(135deg, #00cc88, #009966); }
-        .input-area button.red { background: linear-gradient(135deg, #ff4444, #cc0000); }
-        .input-area button.orange { background: linear-gradient(135deg, #ff8800, #cc6600); }
-        .input-area button.purple { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
-        .input-area button.blast { background: linear-gradient(135deg, #ff0000, #cc0000); animation: pulse 1s infinite; }
-        .input-area button.cyan { background: linear-gradient(135deg, #00ccff, #0099cc); }
-        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
-        .token-list {
-            margin-top: 8px;
-            color: #ffb6c1;
-            max-height: 200px;
-            overflow-y: auto;
-            font-size: 0.85em;
+
+        .token-stats {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            font-size: 0.8em;
+            color: rgba(255, 255, 255, 0.4);
         }
-        .token-item {
-            background: rgba(255, 105, 180, 0.04);
-            padding: 6px 14px;
-            margin: 3px 0;
-            border-radius: 8px;
-            border-left: 3px solid #ff69b4;
+
+        .token-stats span {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .token-stats .count {
+            color: #c084fc;
+            font-weight: 600;
+        }
+
+        /* Status Bar */
+        .status-bar {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
         }
-        .token-item .online { color: #00ffcc; }
-        .token-item .offline { color: #ff69b488; }
-        .token-item .error { color: #ff4444; }
-        .token-item .starting { color: #ffcc00; }
-        .token-item .remove {
-            background: none;
-            border: none;
-            color: #ff444488;
-            cursor: pointer;
+
+        .status-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .status-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            display: inline-block;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .status-dot.online {
+            background: #34d399;
+            box-shadow: 0 0 20px rgba(52, 211, 153, 0.5);
+        }
+
+        .status-dot.online::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            border: 2px solid rgba(52, 211, 153, 0.2);
+            animation: ripple 2s ease-out infinite;
+        }
+
+        @keyframes ripple {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+
+        .status-dot.offline {
+            background: #f87171;
+            box-shadow: 0 0 20px rgba(248, 113, 113, 0.3);
+        }
+
+        .status-text {
+            font-weight: 600;
             font-size: 1em;
         }
-        .token-item .remove:hover { color: #ff4444; }
-        .status-dot {
-            display: inline-block;
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            margin-right: 5px;
+
+        .status-text.online { color: #34d399; }
+        .status-text.offline { color: #f87171; }
+
+        .status-badge {
+            font-size: 0.7em;
+            padding: 4px 14px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.6);
         }
-        .status-dot.online { background: #00ffcc; }
-        .status-dot.offline { background: #ff69b488; }
-        .status-dot.error { background: #ff4444; }
-        .status-dot.starting { background: #ffcc00; animation: blink 0.5s infinite; }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-        .setting-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-            gap: 8px;
+
+        .status-badge span { color: #c084fc; font-weight: 600; }
+
+        /* Buttons */
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
         }
-        .setting-card {
-            background: rgba(255,105,180,0.04);
-            border-radius: 10px;
-            padding: 10px;
-            text-align: center;
-            border: 1px solid rgba(255,105,180,0.06);
-        }
-        .setting-card .label { color: #ffb6c188; font-size: 0.65em; text-transform: uppercase; }
-        .setting-card .value { color: #ff69b4; font-size: 1em; font-weight: bold; margin: 3px 0; }
-        .setting-card .toggle-btn {
-            padding: 4px 12px;
-            border: 1px solid rgba(255,105,180,0.2);
-            border-radius: 15px;
-            background: rgba(255,20,147,0.05);
-            color: #ffb6c1;
+
+        .btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 14px;
+            font-weight: 600;
+            font-size: 0.85em;
             cursor: pointer;
-            font-size: 0.7em;
-            transition: 0.3s;
+            transition: all 0.3s ease;
+            font-family: 'Poppins', sans-serif;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
         }
-        .setting-card .toggle-btn:hover { background: rgba(255,105,180,0.15); }
-        .setting-card .toggle-btn.active { background: #ff69b4; color: white; border-color: #ff69b4; }
-        .footer {
-            text-align: center;
-            margin-top: 20px;
-            color: #ffb6c133;
-            font-size: 0.7em;
-            border-top: 1px solid rgba(255, 105, 180, 0.06);
-            padding-top: 15px;
+
+        .btn:active { transform: scale(0.95); }
+
+        .btn-start {
+            background: linear-gradient(135deg, #34d399, #059669);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(52, 211, 153, 0.3);
         }
-        .footer strong { color: #ff69b466; }
-        .bot-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-            gap: 8px;
+        .btn-start:hover { transform: translateY(-2px); box-shadow: 0 6px 30px rgba(52, 211, 153, 0.4); }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #f87171, #dc2626);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(248, 113, 113, 0.3);
+        }
+        .btn-stop:hover { transform: translateY(-2px); box-shadow: 0 6px 30px rgba(248, 113, 113, 0.4); }
+
+        .btn-glow {
+            background: linear-gradient(135deg, #c084fc, #7c3aed);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(192, 132, 252, 0.3);
+        }
+        .btn-glow:hover { transform: translateY(-2px); box-shadow: 0 6px 30px rgba(192, 132, 252, 0.5); }
+
+        .btn-save {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            color: #1a1a2e;
+            box-shadow: 0 4px 20px rgba(251, 191, 36, 0.3);
+        }
+        .btn-save:hover { transform: translateY(-2px); box-shadow: 0 6px 30px rgba(251, 191, 36, 0.4); }
+
+        /* Now Playing */
+        .now-playing {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 14px 18px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 14px;
+            margin-top: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .now-playing .icon {
+            font-size: 2em;
+            animation: spin 3s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .now-playing .label {
+            font-size: 0.65em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .now-playing .title {
+            font-weight: 600;
+            color: #e2e8f0;
+            font-size: 0.95em;
+            background: linear-gradient(135deg, #c084fc, #60a5fa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Effects Badges */
+        .effects-wrap {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
             margin-top: 8px;
         }
-        .bot-card {
-            background: rgba(255,105,180,0.04);
-            border-radius: 10px;
-            padding: 10px;
+
+        .badge {
+            display: inline-block;
+            padding: 3px 14px;
+            border-radius: 20px;
+            font-size: 0.65em;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .badge-bass { background: rgba(192, 132, 252, 0.2); color: #c084fc; border: 1px solid rgba(192, 132, 252, 0.2); }
+        .badge-blast { background: rgba(251, 146, 60, 0.2); color: #fb923c; border: 1px solid rgba(251, 146, 60, 0.2); }
+        .badge-pungi { background: rgba(52, 211, 153, 0.2); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.2); }
+        .badge-super { background: rgba(248, 113, 113, 0.2); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.2); }
+        .badge-force { background: rgba(244, 114, 182, 0.2); color: #f472b6; border: 1px solid rgba(244, 114, 182, 0.2); }
+        .badge-loop { background: rgba(34, 211, 238, 0.2); color: #22d3ee; border: 1px solid rgba(34, 211, 238, 0.2); }
+        .badge-loud { background: rgba(251, 191, 36, 0.2); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.2); }
+
+        /* Command Grid */
+        .cmd-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+            gap: 8px;
+        }
+
+        .cmd-btn {
+            padding: 10px 6px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.03);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.7em;
+            cursor: pointer;
+            transition: all 0.25s ease;
             text-align: center;
-            border: 1px solid rgba(255,105,180,0.06);
+            font-family: 'Poppins', sans-serif;
+            font-weight: 500;
         }
-        .bot-card .name { color: #ff69b4; font-weight: bold; font-size: 0.85em; }
-        .bot-card .tag { color: #ffb6c155; font-size: 0.7em; }
-        .bot-card .status { font-size: 0.7em; color: #ffb6c188; margin-top: 3px; }
-        @media (max-width: 600px) {
-            .container { padding: 15px; }
-            h1 { font-size: 1.8em; }
-            .setting-grid { grid-template-columns: 1fr 1fr; }
-        }
-    </style>
-</head>
-<body>
-<div class="container">
-    <h1>🌸 ULTIMATE POOKIE ARMY 🌸</h1>
-    <div class="subtitle">💖 <span>RINTU'S PRIVATE</span> · NO RULES · ALL CUTE 💖</div>
-    
-    <div class="status-card">
-        <div class="msg" id="statusMsg">⏳ Connecting...</div>
-        <div class="detail" id="detailMsg">Loading dashboard</div>
-    </div>
 
-    <div class="stats-row">
-        <div class="stat-box"><div class="num" id="statTokens">0</div><div class="label">Tokens</div></div>
-        <div class="stat-box"><div class="num" id="statBots">0</div><div class="label">Online</div></div>
-        <div class="stat-box"><div class="num" id="statVC">0</div><div class="label">In VC</div></div>
-    </div>
-
-    <div class="tab-bar">
-        <button class="tab-btn active" onclick="switchTab('tokens')">🪙 Tokens</button>
-        <button class="tab-btn" onclick="switchTab('bots')">🎮 Bots</button>
-        <button class="tab-btn" onclick="switchTab('music')">🎵 Music</button>
-        <button class="tab-btn" onclick="switchTab('settings')">⚙️ Settings</button>
-    </div>
-
-    <!-- TOKENS -->
-    <div id="tab-tokens" class="tab-content active">
-        <div class="section-box">
-            <div class="section-title">📥 Add Tokens</div>
-            <div class="input-area">
-                <textarea id="tokenInput" placeholder="Paste Discord tokens here...&#10;One per line"></textarea>
-            </div>
-            <div class="input-area">
-                <button onclick="addTokens()" class="purple">📥 Add & Start</button>
-                <button onclick="startAll()" class="green">🚀 Start All</button>
-                <button onclick="stopAll()" class="red">⏹️ Stop All</button>
-                <button onclick="removeAllTokens()" class="red">🗑️ Remove All</button>
-            </div>
-        </div>
-        <div class="token-list" id="tokenList"><div style="color:#ffb6c155; text-align:center; padding:10px;">💖 No tokens yet</div></div>
-    </div>
-
-    <!-- BOTS -->
-    <div id="tab-bots" class="tab-content">
-        <div class="section-box">
-            <div class="section-title">🎮 Active Bots</div>
-            <div class="bot-grid" id="botGrid"><div style="color:#ffb6c155; text-align:center; padding:15px; grid-column:1/-1;">💤 No active bots</div></div>
-        </div>
-        <div class="section-box">
-            <div class="section-title">🔊 Voice Channel</div>
-            <div class="input-area">
-                <input id="guildId" placeholder="Guild/Server ID">
-                <input id="channelId" placeholder="Voice Channel ID">
-                <button onclick="joinChannel()" class="green">🔊 Join</button>
-                <button onclick="leaveChannel()" class="red">🔇 Leave</button>
-            </div>
-            <div style="color:#ffb6c155; font-size:0.7em; text-align:center;">💡 Enable Developer Mode → Right-click server/channel → Copy ID</div>
-        </div>
-    </div>
-
-    <!-- MUSIC -->
-    <div id="tab-music" class="tab-content">
-        <div class="section-box">
-            <div class="section-title">🎵 Music Control</div>
-            <div class="input-area">
-                <input id="musicUrl" placeholder="YouTube URL or search..." style="flex:2; min-width:150px;">
-                <button onclick="playMusic()" class="green">▶️ Play</button>
-                <button onclick="stopMusic()" class="red">⏹️ Stop</button>
-                <button onclick="pauseMusic()" class="orange">⏸️ Pause</button>
-                <button onclick="resumeMusic()" class="cyan">▶️ Resume</button>
-                <button onclick="blastAll()" class="blast">💥 BLAST</button>
-            </div>
-            <div id="nowPlaying" style="color:#ffb6c155; text-align:center; font-size:0.8em; margin-top:5px;">🎵 Nothing playing</div>
-        </div>
-    </div>
-
-    <!-- SETTINGS -->
-    <div id="tab-settings" class="tab-content">
-        <div class="section-box">
-            <div class="section-title">⚙️ Audio Settings</div>
-            <div class="setting-grid" id="settingsGrid">
-                <div class="setting-card"><div class="label">Loop</div><div class="value" id="s-loop">OFF</div><button class="toggle-btn" onclick="toggleSetting('loop')">Toggle</button></div>
-                <div class="setting-card"><div class="label">Bassboost</div><div class="value" id="s-bassboost">OFF</div><button class="toggle-btn" onclick="toggleSetting('bassboost')">Toggle</button></div>
-                <div class="setting-card"><div class="label">Blast Mode</div><div class="value" id="s-blastMode">OFF</div><button class="toggle-btn" onclick="toggleSetting('blastMode')">💥 Toggle</button></div>
-                <div class="setting-card"><div class="label">Pungi Mode</div><div class="value" id="s-pungiMode">OFF</div><button class="toggle-btn" onclick="toggleSetting('pungiMode')">🐍 Toggle</button></div>
-                <div class="setting-card"><div class="label">Super Loud</div><div class="value" id="s-superLoudMode">OFF</div><button class="toggle-btn" onclick="toggleSetting('superLoudMode')">🔊 Toggle</button></div>
-                <div class="setting-card"><div class="label">Force Loud</div><div class="value" id="s-forceLoudMode">OFF</div><button class="toggle-btn" onclick="toggleSetting('forceLoudMode')">🔥 Toggle</button></div>
-                <div class="setting-card"><div class="label">Blast Volume</div><div class="value" id="s-blastVolume">50</div><button class="toggle-btn" onclick="setValue('blastVolume', prompt('Enter blast volume (1-500):') || 50)">Set</button></div>
-                <div class="setting-card"><div class="label">Pungi Intensity</div><div class="value" id="s-pungiIntensity">50</div><button class="toggle-btn" onclick="setValue('pungiIntensity', prompt('Enter pungi intensity (1-200):') || 50)">Set</button></div>
-            </div>
-        </div>
-    </div>
-
-    <div class="footer">🌸 <strong>RINTU'S ULTIMATE ARMY</strong> · v3.0 · SELFBOT + AUDIO ENGINE 💕</div>
-</div>
-
-<script>
-let authToken = '';
-let allTokens = [];
-
-function autoLogin() {
-    document.getElementById('statusMsg').textContent = '⏳ Logging in...';
-    fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: 'rintu', password: 'pookie' })
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (data.token) {
-            authToken = data.token;
-            document.getElementById('statusMsg').textContent = '✅ Connected!';
-            document.getElementById('detailMsg').textContent = 'Ultimate Army Ready! 🚀';
-            loadTokens();
-            loadStatus();
-            loadSettings();
-            setInterval(loadTokens, 5000);
-            setInterval(loadStatus, 5000);
-        } else {
-            document.getElementById('statusMsg').textContent = '❌ Login failed';
-        }
-    })
-    .catch(() => setTimeout(autoLogin, 3000));
-}
-
-function switchTab(tabName) {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(b => {
-        if (b.getAttribute('onclick') === "switchTab('" + tabName + "')") {
-            b.classList.add('active');
-        }
-    });
-    document.getElementById('tab-' + tabName).classList.add('active');
-    if (tabName === 'bots') loadBots();
-}
-
-function apiCall(endpoint, method, body) {
-    return new Promise((resolve, reject) => {
-        const opts = { method: method || 'GET', headers: { 'Authorization': authToken, 'Content-Type': 'application/json' } };
-        if (body) opts.body = JSON.stringify(body);
-        fetch(endpoint, opts).then(r => r.json()).then(resolve).catch(reject);
-    });
-}
-
-// ===== TOKENS =====
-function addTokens() {
-    const raw = document.getElementById('tokenInput').value.trim();
-    if (!raw) { alert('🌸 Paste at least one token!'); return; }
-    const tokenList = raw.split(/[\n,]+/).map(t => t.trim()).filter(t => t.length > 10);
-    if (tokenList.length === 0) { alert('🌸 No valid tokens!'); return; }
-    document.getElementById('statusMsg').textContent = '⏳ Adding ' + tokenList.length + ' tokens...';
-    apiCall('/api/add-tokens', 'POST', { tokens: tokenList, autoStart: true })
-        .then(data => {
-            if (data.success) {
-                document.getElementById('tokenInput').value = '';
-                document.getElementById('statusMsg').textContent = '✅ Added ' + data.added + ' tokens, Started ' + (data.started || 0);
-                loadTokens(); loadBots(); loadStatus();
-            } else { alert('❌ ' + (data.error || 'Failed')); }
-        });
-}
-
-function loadTokens() {
-    if (!authToken) return;
-    apiCall('/api/tokens').then(data => {
-        allTokens = data || [];
-        document.getElementById('statTokens').textContent = allTokens.length;
-        const container = document.getElementById('tokenList');
-        if (allTokens.length === 0) {
-            container.innerHTML = '<div style="color:#ffb6c155; text-align:center; padding:10px;">💖 No tokens yet</div>';
-            return;
-        }
-        let html = '';
-        for (let t of allTokens) {
-            let statusClass = t.status;
-            let statusText = t.status.toUpperCase();
-            if (t.status === 'active') { statusText = '🩷 ONLINE'; statusClass = 'online'; }
-            else if (t.status === 'inactive') { statusText = '💤 OFFLINE'; statusClass = 'offline'; }
-            else if (t.status === 'error') { statusText = '❌ ERROR'; statusClass = 'error'; }
-            else if (t.status === 'starting' || t.status === 'pending') { statusText = '⏳ STARTING'; statusClass = 'starting'; }
-            else { statusText = '❓ UNKNOWN'; statusClass = 'offline'; }
-            html += `<div class="token-item">
-                <span><span class="status-dot ${statusClass}"></span>🔑 ${t.id.slice(-8)} <span style="font-size:0.7em;color:#ffb6c155;">${t.tag || t.username || ''}</span></span>
-                <span class="${statusClass}">${statusText}</span>
-                <button class="remove" onclick="removeToken('${t.id}')">✕</button>
-            </div>`;
-        }
-        container.innerHTML = html;
-    });
-}
-
-function removeToken(id) {
-    if (!confirm('Remove this token?')) return;
-    apiCall('/api/remove-token', 'POST', { id }).then(() => { loadTokens(); loadStatus(); });
-}
-
-function removeAllTokens() {
-    if (!confirm('⚠️ Remove ALL tokens?')) return;
-    apiCall('/api/remove-all-tokens', 'POST').then(() => { loadTokens(); loadBots(); loadStatus(); });
-}
-
-function startAll() {
-    document.getElementById('statusMsg').textContent = '🚀 Starting...';
-    apiCall('/api/start-all', 'POST').then(data => {
-        document.getElementById('statusMsg').textContent = '🚀 Started ' + (data.started || 0) + ' bot(s)!';
-        loadTokens(); loadBots(); loadStatus();
-    });
-}
-
-function stopAll() {
-    document.getElementById('statusMsg').textContent = '⏹️ Stopping...';
-    apiCall('/api/stop-all', 'POST').then(data => {
-        document.getElementById('statusMsg').textContent = '⏹️ Stopped ' + (data.stopped || 0) + ' bot(s)';
-        loadTokens(); loadBots(); loadStatus();
-    });
-}
-
-// ===== BOTS =====
-function loadBots() {
-    if (!authToken) return;
-    apiCall('/api/bots').then(data => {
-        const container = document.getElementById('botGrid');
-        document.getElementById('statBots').textContent = data ? data.length : 0;
-        if (!data || data.length === 0) {
-            container.innerHTML = '<div style="color:#ffb6c155; text-align:center; padding:15px; grid-column:1/-1;">💤 No active bots</div>';
-            return;
-        }
-        let html = '';
-        for (let b of data) {
-            html += `<div class="bot-card">
-                <div class="name">${b.username || 'Bot'}</div>
-                <div class="tag">${b.tag || ''}</div>
-                <div class="status">${b.inVC ? '🔊 In VC' : '💤 Idle'}</div>
-            </div>`;
-        }
-        container.innerHTML = html;
-    });
-}
-
-function loadStatus() {
-    if (!authToken) return;
-    apiCall('/api/status').then(data => {
-        document.getElementById('statTokens').textContent = data.totalTokens || 0;
-        document.getElementById('statBots').textContent = data.activeBots || 0;
-        document.getElementById('statVC').textContent = data.inVC || 0;
-    });
-}
-
-// ===== VOICE =====
-function joinChannel() {
-    const guildId = document.getElementById('guildId').value.trim();
-    const channelId = document.getElementById('channelId').value.trim();
-    if (!guildId || !channelId) { alert('🌸 Enter both IDs!'); return; }
-    document.getElementById('statusMsg').textContent = '🔊 Joining...';
-    apiCall('/api/join-channel', 'POST', { guildId, channelId }).then(data => {
-        document.getElementById('statusMsg').textContent = '🔊 ' + (data.joined || 0) + ' bots joined!';
-        loadBots(); loadStatus();
-    });
-}
-
-function leaveChannel() {
-    document.getElementById('statusMsg').textContent = '🔇 Leaving...';
-    apiCall('/api/leave-channel', 'POST').then(data => {
-        document.getElementById('statusMsg').textContent = '🔇 ' + (data.left || 0) + ' bots left';
-        loadBots(); loadStatus();
-    });
-}
-
-// ===== MUSIC =====
-function playMusic() {
-    const url = document.getElementById('musicUrl').value.trim();
-    if (!url) { alert('🌸 Enter a URL or search!'); return; }
-    document.getElementById('statusMsg').textContent = '🎵 Playing...';
-    apiCall('/api/play', 'POST', { url }).then(data => {
-        if (data.success) {
-            document.getElementById('statusMsg').textContent = '🎵 Playing on ' + (data.played || 0) + ' bots';
-            document.getElementById('nowPlaying').textContent = '🎵 Now Playing: ' + (data.title || 'Unknown');
-        } else { alert('❌ ' + (data.error || 'Failed')); }
-    });
-}
-
-function stopMusic() {
-    apiCall('/api/stop-music', 'POST').then(data => {
-        document.getElementById('statusMsg').textContent = '⏹️ Stopped music';
-        document.getElementById('nowPlaying').textContent = '🎵 Nothing playing';
-    });
-}
-
-function pauseMusic() {
-    apiCall('/api/pause-music', 'POST').then(data => {
-        document.getElementById('statusMsg').textContent = '⏸️ Paused';
-    });
-}
-
-function resumeMusic() {
-    apiCall('/api/resume-music', 'POST').then(data => {
-        document.getElementById('statusMsg').textContent = '▶️ Resumed';
-    });
-}
-
-function blastAll() {
-    document.getElementById('statusMsg').textContent = '💥 BLAST MODE ACTIVATED!';
-    document.getElementById('nowPlaying').textContent = '💥 BLAST MODE - 20000% VOLUME!';
-}
-
-// ===== SETTINGS =====
-function loadSettings() {
-    if (!authToken) return;
-    apiCall('/api/settings').then(data => {
-        const s = data || {};
-        document.getElementById('s-loop').textContent = s.loop ? 'ON' : 'OFF';
-        document.getElementById('s-bassboost').textContent = s.bassboost ? 'ON' : 'OFF';
-        document.getElementById('s-blastMode').textContent = s.blastMode ? '🔥 ON' : 'OFF';
-        document.getElementById('s-pungiMode').textContent = s.pungiMode ? '🐍 ON' : 'OFF';
-        document.getElementById('s-superLoudMode').textContent = s.superLoudMode ? '🔊 ON' : 'OFF';
-        document.getElementById('s-forceLoudMode').textContent = s.forceLoudMode ? '🔥 ON' : 'OFF';
-        document.getElementById('s-blastVolume').textContent = s.blastVolume || 50;
-        document.getElementById('s-pungiIntensity').textContent = s.pungiIntensity || 50;
-    });
-}
-
-function toggleSetting(setting) {
-    apiCall('/api/settings', 'POST', { setting, value: null }).then(() => {
-        loadSettings();
-        document.getElementById('statusMsg').textContent = '⚙️ ' + setting + ' toggled';
-    });
-}
-
-function setValue(setting, value) {
-    if (!value || isNaN(value)) return;
-    apiCall('/api/settings', 'POST', { setting, value: parseFloat(value) }).then(() => {
-        loadSettings();
-        document.getElementById('statusMsg').textContent = '⚙️ ' + setting + ' = ' + value;
-    });
-}
-
-window.onload = function() {
-    autoLogin();
-};
-</script>
-</body>
-</html>
+        .cmd-btn:hover {
+            background: rgba(192, 132, 252, 0.12);
+            border-color: rgba(192, 132, 252, 0
