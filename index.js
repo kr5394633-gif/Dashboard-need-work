@@ -1,467 +1,457 @@
 const express = require('express');
+const http = require('http');
+const socketIo = require('socket.io');
+const fs = require("fs");
+const path = require("path");
+
+// Patch for selfbot
+try {
+    const ClientUserSettingManager = require("./node_modules/discord.js-selfbot-v13/src/managers/ClientUserSettingManager.js");
+    if (ClientUserSettingManager && ClientUserSettingManager.prototype) {
+        ClientUserSettingManager.prototype._patch = function(data) { return this; };
+    }
+} catch (e) {}
+
+const { Client } = require("discord.js-selfbot-v13");
+const { joinVoiceChannel, createAudioPlayer, createAudioResource, AudioPlayerStatus, StreamType } = require("@discordjs/voice");
+const { spawn } = require("child_process");
+const youtubedl = require("youtube-dl-exec");
+
 const app = express();
-const Discord = require('discord.js-selfbot-v13');
-const { joinVoiceChannel, createAudioPlayer, createAudioResource, AudioPlayerStatus, StreamType, NoSubscriberBehavior } = require('@discordjs/voice');
-const youtubedl = require('youtube-dl-exec');
-const { spawn } = require('child_process');
-const ytSearch = require('yt-search');
+const server = http.createServer(app);
+const io = socketIo(server);
 
-app.use(express.json({ limit: '50mb' }));
 app.use(express.static('public'));
+app.use(express.json());
 
-// ===== STORAGE =====
-const users = { rintu: 'pookie' };
-const tokens = {};
-const clients = {};
-const connections = {};
-const players = {};
-const resources = {};
-const ffmpegProcesses = {};
-const settings = {};
+// ─── TOKENS FROM DASHBOARD ONLY ───
+let dashboardTokens = [];
+let isBotRunning = false;
 
-function getDefaultSettings() {
-    return {
-        loop: false,
-        paused: false,
-        bassboost: false,
-        blastMode: false,
-        blastVolume: 50,
-        pungiMode: false,
-        pungiIntensity: 50,
-        loudMode: false,
-        superLoudMode: false,
-        forceLoudMode: false,
-        volumeMultiplier: 1.0,
-        currentUrl: null,
-        currentTitle: 'Unknown',
-        currentChannelId: null,
-        currentGuildId: null
-    };
+console.log(`🎯 RINTU DASHBOARD - Ready for tokens from dashboard`);
+
+// Bot state
+const clients = [];
+const connections = new Map();
+const players = new Map();
+const activeResources = new Map();
+let currentFFmpegProcess = null;
+let currentUrl = null;
+let currentTitle = "Nothing playing";
+let currentChannelId = null;
+let loopMode = false;
+let isPaused = false;
+let isBassboosted = false;
+let currentVolumeMultiplier = 1.0;
+let blastMode = false;
+let blastVolume = 50.0;
+let pungiMode = false;
+let pungiIntensity = 50.0;
+let loudMode = false;
+let loudModeBoost = 20.0;
+let loudModeMaxVolume = 500.0;
+let loudModeInterval = null;
+let superLoudMode = false;
+let forceLoudMode = false;
+
+function stopFFmpeg() {
+    if (currentFFmpegProcess) {
+        try { currentFFmpegProcess.kill("SIGKILL"); } catch (e) {}
+        currentFFmpegProcess = null;
+    }
 }
 
-// ===== AUDIO ENGINE =====
-function stopFFmpeg(userId, botId) {
-    if (ffmpegProcesses[userId]?.[botId]) {
-        try { ffmpegProcesses[userId][botId].kill('SIGKILL'); } catch(e) {}
-        delete ffmpegProcesses[userId][botId];
+function stopLoudMode() {
+    if (loudModeInterval) {
+        clearInterval(loudModeInterval);
+        loudModeInterval = null;
     }
+    loudMode = false;
 }
 
-function startFFmpegStream(userId, botId, inputSource) {
-    stopFFmpeg(userId, botId);
-    const userSettings = settings[userId] || getDefaultSettings();
-    let audioFilters = ['highpass=f=60'];
-    
-    if (userSettings.superLoudMode) {
-        audioFilters.push('compand=attacks=0.01:decays=0.01:points=-80/-80|-30/-15|-12/-6|-6/-3|0/-2|20/-1');
-        audioFilters.push('volume=15dB', 'acompressor=threshold=0.05:ratio=20:attack=5:release=50');
-        audioFilters.push('alimiter=level_in=15:level_out=0:limit=0.99:attack=1:release=50');
-        audioFilters.push('dynaudnorm=p=0.95:m=100:g=20', 'volume=amplitude=8');
-    }
-    if (userSettings.forceLoudMode) {
-        audioFilters.push('compand=attacks=0.001:decays=0.001:points=-80/-80|-40/-25|-20/-10|0/-5|10/-2|20/0|30/5');
-        audioFilters.push('acompressor=threshold=0.01:ratio=50:attack=1:release=100');
-        audioFilters.push('alimiter=level_in=25:level_out=0.99:limit=1:attack=1:release=100');
-        audioFilters.push('dynaudnorm=p=1:m=100:g=30', 'volume=20dB', 'aecho=0.8:0.9:1000:0.3');
-    }
-    if (userSettings.bassboost) {
-        audioFilters.push('equalizer=f=60:width_type=h:width=50:g=15');
-    }
-    if (userSettings.pungiMode) {
-        audioFilters.push('acrusher=bits=4:mode=log:aa=1');
-        audioFilters.push('equalizer=f=30:width_type=h:width=80:g=20');
-        audioFilters.push('equalizer=f=1000:width_type=h:width=500:g=10');
-        audioFilters.push(`volume=${userSettings.pungiIntensity}`);
-        audioFilters.push('aphaser=0.8:0.8:2000:0.4', 'aecho=0.8:0.9:1000:0.3');
-    } else if (userSettings.blastMode) {
-        audioFilters.push(`volume=${userSettings.blastVolume}`);
-        audioFilters.push('dynaudnorm=p=0.9:m=50.0:g=15');
-        audioFilters.push('alimiter=level_in=2.0:level_out=0.98:limit=0.99:attack=5:release=50');
-    } else {
-        if (userSettings.volumeMultiplier > 1.0) audioFilters.push(`volume=${userSettings.volumeMultiplier}`);
-    }
-    
-    console.log(`[AUDIO] Filters: ${audioFilters.join(', ')}`);
-    
-    const process = spawn('ffmpeg', [
-        '-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '5',
-        '-i', inputSource,
-        '-filter:a', audioFilters.join(','),
-        '-f', 's16le', '-ar', '48000', '-ac', '2', 'pipe:1'
-    ]);
-    
-    if (!ffmpegProcesses[userId]) ffmpegProcesses[userId] = {};
-    ffmpegProcesses[userId][botId] = process;
-    
-    const player = players[userId]?.[botId];
-    if (player && process) {
-        const resource = createAudioResource(process.stdout, {
-            inputType: StreamType.Raw,
-            inlineVolume: true
+function startLoudMode() {
+    if (loudModeInterval) clearInterval(loudModeInterval);
+    loudModeInterval = setInterval(() => {
+        if (!loudMode || connections.size === 0) return;
+        const primaryClient = clients[0];
+        if (!primaryClient || !currentChannelId) return;
+        const channel = primaryClient.channels.cache.get(currentChannelId);
+        if (!channel) return;
+        const clusterIds = clients.map(c => c.user?.id).filter(Boolean);
+        const speakingMembers = channel.members.filter(m => {
+            return !clusterIds.includes(m.id) && !m.voice.selfMute && m.voice.speaking;
         });
-        let vol = userSettings.volumeMultiplier;
-        if (userSettings.pungiMode) vol = Math.min(userSettings.pungiIntensity, 200);
-        else if (userSettings.blastMode) vol = Math.min(userSettings.blastVolume, 500);
-        else if (userSettings.superLoudMode) vol = Math.min(userSettings.volumeMultiplier * 20, 2000);
-        else if (userSettings.forceLoudMode) vol = Math.min(userSettings.volumeMultiplier * 30, 3000);
-        else vol = Math.min(userSettings.volumeMultiplier * 2, 200);
-        resource.volume.setVolume(vol);
-        if (!resources[userId]) resources[userId] = {};
-        resources[userId][botId] = resource;
-        player.play(resource);
-        console.log(`🔊 Stream active at ${Math.round(vol * 100)}% volume`);
-    }
+        const targetVolume = speakingMembers.size > 0 
+            ? Math.min(currentVolumeMultiplier * loudModeBoost, loudModeMaxVolume)
+            : currentVolumeMultiplier;
+        activeResources.forEach((resource) => {
+            if (resource && resource.volume && resource.volume.volume !== targetVolume) {
+                resource.volume.setVolume(targetVolume);
+            }
+        });
+    }, 400);
 }
 
-// ===== SELFBOT ENGINE =====
-async function startSelfBot(userId, tokenData) {
-    const client = new Discord.Client({ checkUpdate: false });
-    
-    client.on('ready', async () => {
-        console.log(`✅ ${client.user.tag} ONLINE`);
-        tokenData.status = 'active';
-        tokenData.username = client.user.username;
-        tokenData.tag = client.user.tag;
-        if (!clients[userId]) clients[userId] = {};
-        clients[userId][tokenData.id] = client;
-    });
-
-    try {
-        await client.login(tokenData.token);
-        return client;
-    } catch (error) {
-        console.error(`❌ Login failed: ${error.message}`);
-        tokenData.status = 'error';
-        return null;
-    }
+function isYouTubeUrl(url) {
+    return /^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+/.test(url);
 }
 
-// ===== API =====
-app.post('/api/login', (req, res) => {
-    const { username, password } = req.body;
-    if (users[username] && users[username] === password) {
-        res.json({ token: 'pookie_token_' + username, userId: username });
+function startFFmpegStream(inputSource) {
+    stopFFmpeg();
+    let audioFilters = [];
+    audioFilters.push("highpass=f=60");
+
+    if (superLoudMode) {
+        audioFilters.push("compand=attacks=0.01:decays=0.01:points=-80/-80|-30/-15|-12/-6|-6/-3|0/-2|20/-1");
+        audioFilters.push("volume=15dB");
+        audioFilters.push("acompressor=threshold=0.05:ratio=20:attack=5:release=50");
+        audioFilters.push("alimiter=level_in=15:level_out=0:limit=0.99:attack=1:release=50");
+        audioFilters.push("dynaudnorm=p=0.95:m=100:g=20");
+        audioFilters.push("volume=amplitude=8");
+    }
+    if (forceLoudMode) {
+        audioFilters.push("compand=attacks=0.001:decays=0.001:points=-80/-80|-40/-25|-20/-10|0/-5|10/-2|20/0|30/5");
+        audioFilters.push("acompressor=threshold=0.01:ratio=50:attack=1:release=100");
+        audioFilters.push("alimiter=level_in=25:level_out=0.99:limit=1:attack=1:release=100");
+        audioFilters.push("dynaudnorm=p=1:m=100:g=30");
+        audioFilters.push("volume=20dB");
+        audioFilters.push("aecho=0.8:0.9:1000:0.3");
+    }
+    if (isBassboosted) {
+        audioFilters.push("equalizer=f=60:width_type=h:width=50:g=15");
+    }
+    if (pungiMode) {
+        audioFilters.push("acrusher=bits=4:mode=log:aa=1");
+        audioFilters.push("equalizer=f=30:width_type=h:width=80:g=20");
+        audioFilters.push("equalizer=f=1000:width_type=h:width=500:g=10");
+        audioFilters.push(`volume=${pungiIntensity}`);
+        audioFilters.push("aphaser=0.8:0.8:2000:0.4");
+        audioFilters.push("aecho=0.8:0.9:1000:0.3");
+    } else if (blastMode) {
+        audioFilters.push(`volume=${blastVolume}`);
+        audioFilters.push("dynaudnorm=p=0.9:m=50.0:g=15");
+        audioFilters.push("alimiter=level_in=2.0:level_out=0.98:limit=0.99:attack=5:release=50");
     } else {
-        res.status(401).json({ error: 'Invalid' });
-    }
-});
-
-function auth(req, res, next) {
-    const token = req.headers['authorization'];
-    if (!token || !token.startsWith('pookie_token_')) {
-        return res.status(401).json({ error: 'Unauthorized' });
-    }
-    req.userId = token.replace('pookie_token_', '');
-    if (!users[req.userId]) return res.status(401).json({ error: 'Invalid' });
-    next();
-}
-
-// ===== TOKENS =====
-app.post('/api/add-tokens', auth, async (req, res) => {
-    const { tokens: tokenList, autoStart } = req.body;
-    if (!tokenList || !Array.isArray(tokenList) || tokenList.length === 0) {
-        return res.status(400).json({ error: 'No tokens provided' });
-    }
-    const cleanTokens = tokenList.map(t => t.trim()).filter(t => t.length > 10);
-    if (cleanTokens.length === 0) {
-        return res.status(400).json({ error: 'No valid tokens found' });
-    }
-    if (!tokens[req.userId]) tokens[req.userId] = [];
-    let added = 0, skipped = 0, started = 0;
-    for (let token of cleanTokens) {
-        if (tokens[req.userId].find(t => t.token === token)) { skipped++; continue; }
-        const id = 'tok_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 4);
-        const tokenData = { token, status: 'inactive', id, username: 'Bot_' + id.slice(-6), inVC: false };
-        tokens[req.userId].push(tokenData);
-        added++;
-        if (autoStart !== false) {
-            tokenData.status = 'starting';
-            const client = await startSelfBot(req.userId, tokenData);
-            if (client) { tokenData.status = 'active'; started++; }
-            else { tokenData.status = 'error'; }
+        if (currentVolumeMultiplier > 1.0) {
+            audioFilters.push(`volume=${currentVolumeMultiplier}`);
         }
     }
-    res.json({ success: true, added, skipped, started, total: tokens[req.userId].length });
-});
 
-app.get('/api/tokens', auth, (req, res) => {
-    const userTokens = tokens[req.userId] || [];
-    res.json(userTokens.map(t => ({
-        id: t.id, status: t.status, username: t.username || 'Bot',
-        tag: t.tag || 'Unknown', inVC: t.inVC || false,
-        hasBot: !!clients[req.userId]?.[t.id]
-    })));
-});
+    currentFFmpegProcess = spawn("ffmpeg", [
+        "-reconnect", "1",
+        "-reconnect_streamed", "1",
+        "-reconnect_delay_max", "5",
+        "-i", inputSource,
+        "-filter:a", audioFilters.join(","),
+        "-f", "s16le",
+        "-ar", "48000",
+        "-ac", "2",
+        "pipe:1"
+    ]);
 
-app.post('/api/remove-token', auth, (req, res) => {
-    const { id } = req.body;
-    const userTokens = tokens[req.userId] || [];
-    const idx = userTokens.findIndex(t => t.id === id);
-    if (idx === -1) return res.status(404).json({ error: 'Not found' });
-    if (clients[req.userId]?.[id]) {
-        try { clients[req.userId][id].destroy(); } catch(e) {}
-        delete clients[req.userId][id];
-    }
-    userTokens.splice(idx, 1);
-    res.json({ success: true });
-});
-
-app.post('/api/remove-all-tokens', auth, (req, res) => {
-    const userTokens = tokens[req.userId] || [];
-    const removed = userTokens.length;
-    if (clients[req.userId]) {
-        for (let id in clients[req.userId]) {
-            try { clients[req.userId][id].destroy(); } catch(e) {}
-        }
-        delete clients[req.userId];
-    }
-    tokens[req.userId] = [];
-    res.json({ success: true, removed });
-});
-
-app.post('/api/start-all', auth, async (req, res) => {
-    const userTokens = tokens[req.userId] || [];
-    let started = 0;
-    for (let t of userTokens) {
-        if (t.status === 'inactive' || t.status === 'error') {
-            t.status = 'starting';
-            const client = await startSelfBot(req.userId, t);
-            if (client) { t.status = 'active'; started++; }
-            else { t.status = 'error'; }
-        }
-    }
-    res.json({ started, total: userTokens.length });
-});
-
-app.post('/api/stop-all', auth, (req, res) => {
-    const userTokens = tokens[req.userId] || [];
-    let stopped = 0;
-    for (let t of userTokens) {
-        if (clients[req.userId]?.[t.id]) {
-            try {
-                clients[req.userId][t.id].destroy();
-                delete clients[req.userId][t.id];
-                t.status = 'inactive';
-                stopped++;
-            } catch(e) {}
-        }
-    }
-    res.json({ stopped });
-});
-
-app.get('/api/bots', auth, (req, res) => {
-    const userTokens = tokens[req.userId] || [];
-    const bots = [];
-    for (let t of userTokens) {
-        if (t.status === 'active' && clients[req.userId]?.[t.id]) {
-            bots.push({
-                id: t.id,
-                username: t.username || 'Bot',
-                tag: t.tag || 'Unknown',
-                inVC: t.inVC || !!connections[req.userId]?.[t.id],
-                status: t.status
+    clients.forEach((client, index) => {
+        const player = players.get(index);
+        if (player && currentFFmpegProcess) {
+            const resource = createAudioResource(currentFFmpegProcess.stdout, {
+                inputType: StreamType.Raw,
+                inlineVolume: true
+            });
+            let effectiveVol = currentVolumeMultiplier;
+            if (pungiMode) effectiveVol = Math.min(pungiIntensity, 200.0);
+            else if (blastMode) effectiveVol = Math.min(blastVolume, 500.0);
+            else if (superLoudMode) effectiveVol = Math.min(currentVolumeMultiplier * 20, 2000.0);
+            else if (forceLoudMode) effectiveVol = Math.min(currentVolumeMultiplier * 30, 3000.0);
+            else effectiveVol = Math.min(currentVolumeMultiplier * 2, 200.0);
+            resource.volume.setVolume(effectiveVol);
+            activeResources.set(index, resource);
+            player.play(resource);
+            io.emit('audio_update', { 
+                status: 'playing', 
+                title: currentTitle, 
+                volume: Math.round(effectiveVol * 100) 
             });
         }
+    });
+    isPaused = false;
+    if (loudMode) startLoudMode();
+}
+
+function startBots() {
+    if (isBotRunning) return;
+    
+    if (dashboardTokens.length === 0) {
+        console.log("❌ No tokens available! Add tokens in dashboard.");
+        return;
     }
-    res.json(bots);
+    
+    isBotRunning = true;
+    dashboardTokens.forEach((token, index) => {
+        const client = new Client({ checkUpdate: false });
+        client.on("ready", () => {
+            console.log(`🤖 Bot ${index + 1}/${dashboardTokens.length}: ${client.user.tag}`);
+            io.emit('bot_status', { index: index + 1, total: dashboardTokens.length, tag: client.user.tag, status: 'online' });
+        });
+        client.login(token).catch((err) => {
+            console.log(`❌ Bot ${index + 1} login failed: ${err.message}`);
+        });
+        clients.push(client);
+    });
+    io.emit('bots_started', { count: dashboardTokens.length });
+}
+
+function stopBots() {
+    isBotRunning = false;
+    stopFFmpeg();
+    stopLoudMode();
+    players.forEach(p => p.stop());
+    players.clear();
+    connections.forEach(c => { try { c.destroy(); } catch(e){} });
+    connections.clear();
+    activeResources.clear();
+    clients.forEach(c => { try { c.destroy(); } catch(e){} });
+    clients.length = 0;
+    currentUrl = null;
+    currentChannelId = null;
+    io.emit('bots_stopped');
+    console.log("⛔ All bots stopped");
+}
+
+// API Routes
+app.get('/api/status', (req, res) => {
+    res.json({
+        isRunning: isBotRunning,
+        botCount: clients.length,
+        totalTokens: dashboardTokens.length,
+        currentTitle: currentTitle,
+        volume: Math.round(currentVolumeMultiplier * 100),
+        isPaused, loopMode, isBassboosted, blastMode, pungiMode, loudMode, superLoudMode, forceLoudMode,
+        connected: connections.size > 0
+    });
 });
 
-// ===== VOICE =====
-app.post('/api/join-channel', auth, async (req, res) => {
-    const { channelId, guildId } = req.body;
-    if (!channelId || !guildId) {
-        return res.status(400).json({ error: 'Channel ID and Guild ID required' });
-    }
-    if (!settings[req.userId]) settings[req.userId] = getDefaultSettings();
-    settings[req.userId].currentChannelId = channelId;
-    settings[req.userId].currentGuildId = guildId;
-    const userTokens = tokens[req.userId] || [];
-    let joined = 0;
-    for (let t of userTokens) {
-        if (t.status === 'active' && clients[req.userId]?.[t.id]) {
-            const client = clients[req.userId][t.id];
-            try {
-                const guild = client.guilds.cache.get(guildId);
-                if (guild) {
-                    const channel = guild.channels.cache.get(channelId);
-                    if (channel && channel.type === 'GUILD_VOICE') {
+app.post('/api/command', async (req, res) => {
+    const { command } = req.body;
+    if (!command) return res.json({ error: 'No command' });
+    
+    const lowerCmd = command.toLowerCase().trim();
+    let response = '';
+
+    try {
+        if (lowerCmd === 'help') {
+            response = `Commands: play <url>, volume <1-20000>, max, blast, doubleblast, superloud, forceloud, bassboost, pungi, pungiset, loudmode, loop, pause, resume, stop, leave, status\n📊 ${dashboardTokens.length} tokens loaded`;
+        }
+        else if (lowerCmd.startsWith('play ')) {
+            const url = command.slice(5).trim();
+            if (connections.size === 0) {
+                response = '❌ Join a voice channel first!';
+            } else if (isYouTubeUrl(url)) {
+                try {
+                    const result = await youtubedl(url, {
+                        dumpSingleJson: true,
+                        noPlaylist: true,
+                        format: "bestaudio[ext=webm]/bestaudio/best",
+                        noWarnings: true
+                    });
+                    currentUrl = result.url;
+                    currentTitle = result.title || "YouTube Audio";
+                    startFFmpegStream(currentUrl);
+                    response = `▶️ Now Playing: ${currentTitle}`;
+                } catch (err) {
+                    response = `❌ Error: ${err.message}`;
+                }
+            } else {
+                currentUrl = url;
+                currentTitle = "Direct Audio";
+                startFFmpegStream(url);
+                response = `▶️ Playing: ${url}`;
+            }
+        }
+        else if (lowerCmd === 'stop') {
+            stopFFmpeg();
+            stopLoudMode();
+            players.forEach(p => p.stop());
+            activeResources.clear();
+            response = '⏹️ Playback stopped';
+        }
+        else if (lowerCmd === 'pause') {
+            players.forEach(p => p.pause());
+            isPaused = true;
+            response = '⏸️ Paused';
+        }
+        else if (lowerCmd === 'resume') {
+            players.forEach(p => p.unpause());
+            isPaused = false;
+            response = '▶️ Resumed';
+        }
+        else if (lowerCmd === 'leave') {
+            stopFFmpeg();
+            stopLoudMode();
+            players.forEach(p => p.stop());
+            players.clear();
+            connections.forEach(c => { try { c.destroy(); } catch(e){} });
+            connections.clear();
+            activeResources.clear();
+            currentUrl = null;
+            currentChannelId = null;
+            response = '👋 Disconnected all bots';
+        }
+        else if (lowerCmd.startsWith('volume ')) {
+            const vol = parseInt(command.slice(7).trim(), 10);
+            if (isNaN(vol) || vol < 1 || vol > 20000) {
+                response = '❌ Volume must be 1-20000';
+            } else {
+                currentVolumeMultiplier = vol / 100;
+                activeResources.forEach((res) => {
+                    if (res?.volume) res.volume.setVolume(currentVolumeMultiplier);
+                });
+                response = `🔊 Volume set to ${vol}%`;
+            }
+        }
+        else if (lowerCmd === 'max') {
+            currentVolumeMultiplier = 100.0;
+            activeResources.forEach((res) => {
+                if (res?.volume) res.volume.setVolume(currentVolumeMultiplier);
+            });
+            if (currentUrl) startFFmpegStream(currentUrl);
+            response = '💥 MAXIMUM VOLUME (10000%)';
+        }
+        else if (lowerCmd === 'blast') {
+            blastMode = !blastMode;
+            pungiMode = false; superLoudMode = false; forceLoudMode = false;
+            if (currentUrl) startFFmpegStream(currentUrl);
+            response = `🔥 Blast Mode ${blastMode ? 'ACTIVATED' : 'DEACTIVATED'}`;
+        }
+        else if (lowerCmd === 'doubleblast') {
+            blastMode = true; pungiMode = false; superLoudMode = false; forceLoudMode = false;
+            blastVolume = 100.0; currentVolumeMultiplier = 100.0;
+            activeResources.forEach((res) => {
+                if (res?.volume) res.volume.setVolume(100.0);
+            });
+            if (currentUrl) startFFmpegStream(currentUrl);
+            response = '💥💥 DOUBLE BLAST ACTIVATED!';
+        }
+        else if (lowerCmd === 'superloud') {
+            superLoudMode = !superLoudMode;
+            if (superLoudMode) { blastMode = false; pungiMode = false; forceLoudMode = false; }
+            if (currentUrl) startFFmpegStream(currentUrl);
+            response = `🔊 Super Loud ${superLoudMode ? 'ACTIVATED' : 'DEACTIVATED'}`;
+        }
+        else if (lowerCmd === 'forceloud') {
+            forceLoudMode = !forceLoudMode;
+            if (forceLoudMode) { blastMode = false; pungiMode = false; superLoudMode = false; }
+            if (currentUrl) startFFmpegStream(currentUrl);
+            response = `🔥 Force Loud ${forceLoudMode ? 'ACTIVATED' : 'DEACTIVATED'}`;
+        }
+        else if (lowerCmd === 'bassboost') {
+            isBassboosted = !isBassboosted;
+            if (currentUrl) startFFmpegStream(currentUrl);
+            response = `🎵 Bassboost ${isBassboosted ? 'ENABLED' : 'DISABLED'}`;
+        }
+        else if (lowerCmd === 'pungi') {
+            pungiMode = !pungiMode;
+            blastMode = false; superLoudMode = false; forceLoudMode = false;
+            if (currentUrl) startFFmpegStream(currentUrl);
+            response = `🐍 Pungi Mode ${pungiMode ? 'ACTIVATED' : 'DEACTIVATED'}`;
+        }
+        else if (lowerCmd.startsWith('pungiset ')) {
+            const val = parseFloat(command.slice(9).trim());
+            if (isNaN(val) || val < 1 || val > 200) {
+                response = '❌ Intensity must be 1-200';
+            } else {
+                pungiIntensity = val;
+                if (pungiMode && currentUrl) startFFmpegStream(currentUrl);
+                response = `🐍 Pungi intensity set to ${val}x`;
+            }
+        }
+        else if (lowerCmd === 'loudmode') {
+            loudMode = !loudMode;
+            if (loudMode) startLoudMode();
+            else stopLoudMode();
+            response = `🔊 Loud Mode ${loudMode ? 'ENABLED' : 'DISABLED'}`;
+        }
+        else if (lowerCmd === 'loop') {
+            loopMode = !loopMode;
+            response = `🔄 Loop ${loopMode ? 'ENABLED' : 'DISABLED'}`;
+        }
+        else if (lowerCmd === 'status') {
+            response = `🎵 ${currentTitle}\n📊 ${clients.length}/${dashboardTokens.length} bots online\n🔊 ${Math.round(currentVolumeMultiplier * 100)}%\n🔄 Loop: ${loopMode ? 'ON' : 'OFF'}`;
+        }
+        else if (!isNaN(lowerCmd) && lowerCmd.length >= 10) {
+            currentChannelId = lowerCmd;
+            for (const [index, client] of clients.entries()) {
+                try {
+                    const channel = await client.channels.fetch(lowerCmd);
+                    if (channel) {
                         const conn = joinVoiceChannel({
                             channelId: channel.id,
-                            guildId: guild.id,
-                            adapterCreator: guild.voiceAdapterCreator,
-                            selfMute: false, selfDeaf: false, group: client.user.id
+                            guildId: channel.guild.id,
+                            adapterCreator: channel.guild.voiceAdapterCreator,
+                            selfMute: false,
+                            selfDeaf: false,
+                            group: client.user.id
                         });
-                        const player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Play } });
+                        const player = createAudioPlayer();
                         conn.subscribe(player);
-                        if (!connections[req.userId]) connections[req.userId] = {};
-                        if (!players[req.userId]) players[req.userId] = {};
-                        connections[req.userId][t.id] = conn;
-                        players[req.userId][t.id] = player;
-                        t.inVC = true;
-                        joined++;
+                        player.on(AudioPlayerStatus.Idle, () => {
+                            if (loopMode && currentUrl && !isPaused && index === 0) {
+                                setTimeout(() => startFFmpegStream(currentUrl), 500);
+                            }
+                        });
+                        connections.set(index, conn);
+                        players.set(index, player);
                     }
+                } catch (err) {
+                    console.log(`❌ Bot ${index + 1} join error: ${err.message}`);
                 }
-            } catch(e) { console.error('Join error:', e.message); }
-        }
-    }
-    res.json({ success: true, joined, channelId, guildId });
-});
-
-app.post('/api/leave-channel', auth, (req, res) => {
-    const userTokens = tokens[req.userId] || [];
-    let left = 0;
-    for (let t of userTokens) {
-        if (connections[req.userId]?.[t.id]) {
-            try {
-                connections[req.userId][t.id].destroy();
-                delete connections[req.userId][t.id];
-                t.inVC = false;
-                left++;
-            } catch(e) {}
-        }
-    }
-    res.json({ success: true, left });
-});
-
-// ===== MUSIC =====
-app.post('/api/play', auth, async (req, res) => {
-    const { url } = req.body;
-    if (!url) return res.status(400).json({ error: 'URL required' });
-    if (!settings[req.userId]) settings[req.userId] = getDefaultSettings();
-    try {
-        let finalUrl = url;
-        let title = 'YouTube Audio';
-        if (url.includes('youtube.com') || url.includes('youtu.be')) {
-            const result = await youtubedl(url, {
-                dumpSingleJson: true, noPlaylist: true,
-                format: 'bestaudio[ext=webm]/bestaudio/best', noWarnings: true
-            });
-            finalUrl = result.url;
-            title = result.title || 'YouTube Audio';
-        } else {
-            const search = await ytSearch(url);
-            if (search && search.videos.length > 0) {
-                const video = search.videos[0];
-                const result = await youtubedl(video.url, {
-                    dumpSingleJson: true, noPlaylist: true,
-                    format: 'bestaudio[ext=webm]/bestaudio/best', noWarnings: true
-                });
-                finalUrl = result.url;
-                title = video.title || 'YouTube Audio';
             }
+            response = `✅ Connected ${clients.length} bots to channel ${lowerCmd}`;
         }
-        settings[req.userId].currentUrl = finalUrl;
-        settings[req.userId].currentTitle = title;
-        console.log(`▶️ Now Playing: ${title}`);
-        const userTokens = tokens[req.userId] || [];
-        let played = 0;
-        for (let t of userTokens) {
-            if (t.status === 'active' && players[req.userId]?.[t.id]) {
-                startFFmpegStream(req.userId, t.id, finalUrl);
-                played++;
-            }
+        else {
+            response = '❌ Unknown command. Type "help" for list.';
         }
-        res.json({ success: true, played, title });
-    } catch(err) {
-        console.error('Play error:', err.message);
-        res.status(500).json({ error: err.message });
+    } catch (err) {
+        response = `❌ Error: ${err.message}`;
     }
+
+    io.emit('command_response', { command, response });
+    res.json({ response });
 });
 
-app.post('/api/stop-music', auth, (req, res) => {
-    const userTokens = tokens[req.userId] || [];
-    let stopped = 0;
-    for (let t of userTokens) {
-        if (players[req.userId]?.[t.id]) {
-            players[req.userId][t.id].stop();
-            stopFFmpeg(req.userId, t.id);
-            stopped++;
-        }
-    }
-    res.json({ success: true, stopped });
-});
-
-app.post('/api/pause-music', auth, (req, res) => {
-    const userTokens = tokens[req.userId] || [];
-    let paused = 0;
-    for (let t of userTokens) {
-        if (players[req.userId]?.[t.id]) {
-            players[req.userId][t.id].pause();
-            paused++;
-        }
-    }
-    if (!settings[req.userId]) settings[req.userId] = getDefaultSettings();
-    settings[req.userId].paused = true;
-    res.json({ success: true, paused });
-});
-
-app.post('/api/resume-music', auth, (req, res) => {
-    const userTokens = tokens[req.userId] || [];
-    let resumed = 0;
-    for (let t of userTokens) {
-        if (players[req.userId]?.[t.id]) {
-            players[req.userId][t.id].unpause();
-            resumed++;
-        }
-    }
-    if (!settings[req.userId]) settings[req.userId] = getDefaultSettings();
-    settings[req.userId].paused = false;
-    res.json({ success: true, resumed });
-});
-
-// ===== SETTINGS =====
-app.post('/api/settings', auth, (req, res) => {
-    const { setting, value } = req.body;
-    if (!settings[req.userId]) settings[req.userId] = getDefaultSettings();
-    const validSettings = ['loop', 'bassboost', 'blastMode', 'pungiMode', 'loudMode', 'superLoudMode', 'forceLoudMode'];
-    const validValues = ['blastVolume', 'pungiIntensity', 'volumeMultiplier'];
-    if (validSettings.includes(setting)) {
-        settings[req.userId][setting] = value;
-    } else if (validValues.includes(setting)) {
-        settings[req.userId][setting] = parseFloat(value) || 1;
-    } else {
-        return res.status(400).json({ error: 'Invalid setting' });
-    }
-    if (settings[req.userId].currentUrl) {
-        const userTokens = tokens[req.userId] || [];
-        for (let t of userTokens) {
-            if (t.status === 'active') {
-                startFFmpegStream(req.userId, t.id, settings[req.userId].currentUrl);
-            }
-        }
-    }
-    res.json({ success: true, settings: settings[req.userId] });
-});
-
-app.get('/api/settings', auth, (req, res) => {
-    if (!settings[req.userId]) settings[req.userId] = getDefaultSettings();
-    res.json(settings[req.userId]);
-});
-
-app.get('/api/status', auth, (req, res) => {
-    const userTokens = tokens[req.userId] || [];
-    const active = userTokens.filter(t => t.status === 'active' && clients[req.userId]?.[t.id]);
-    res.json({
-        totalTokens: userTokens.length,
-        activeBots: active.length,
-        inVC: userTokens.filter(t => t.inVC).length,
-        tokens: userTokens.map(t => ({ id: t.id, status: t.status, username: t.username, tag: t.tag, inVC: t.inVC }))
+// ─── SOCKET.IO ───
+io.on('connection', (socket) => {
+    console.log('📱 Dashboard connected');
+    socket.emit('status_update', {
+        isRunning: isBotRunning,
+        botCount: clients.length,
+        totalTokens: dashboardTokens.length,
+        currentTitle: currentTitle,
+        volume: Math.round(currentVolumeMultiplier * 100)
     });
+    
+    // Handle tokens from dashboard
+    socket.on('start_bots_with_tokens', (data) => {
+        const { tokens: newTokens } = data;
+        if (newTokens && newTokens.length > 0) {
+            dashboardTokens = [];
+            for (const t of newTokens) {
+                if (t && t.length > 10) {
+                    dashboardTokens.push(t);
+                }
+            }
+            console.log(`🔄 Updated tokens from dashboard: ${dashboardTokens.length} tokens`);
+            startBots();
+        } else {
+            console.log('❌ No valid tokens received from dashboard');
+        }
+    });
+    
+    socket.on('start_bots', () => startBots());
+    socket.on('stop_bots', () => stopBots());
 });
 
-app.get('/api/test', (req, res) => {
-    res.json({ status: 'ok', message: '🌸 Pookie Army is alive!' });
-});
-
-app.get('/health', (req, res) => {
-    res.status(200).send('OK');
-});
-
+// Start server
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, '0.0.0.0', () => {
-    console.log('🔥 ==========================================');
-    console.log('🌸 ULTIMATE POOKIE ARMY LIVE on port ' + PORT);
-    console.log('🌐 Open: http://localhost:' + PORT);
-    console.log('🔐 Login: rintu / pookie');
-    console.log('🔥 ==========================================');
+server.listen(PORT, () => {
+    console.log(`\n🌐 RINTU DASHBOARD: http://localhost:${PORT}`);
+    console.log(`📱 Add tokens in dashboard and press START!\n`);
 });
